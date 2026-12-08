@@ -16,6 +16,11 @@ import { normalizeResume } from './normalizeResume';
 import { parseJD } from './parseJD';
 import { validateJobDescription, validateResume } from './validation';
 import { isConsistent } from './validateResult';
+import { labelOf } from './dictionary';
+import { normalizeText } from './normalizeText';
+import { addConfirmedSkill, writtenForm } from './skillLedger';
+import type { ResumeData } from '../../types';
+import type { ResumeModification, ResumeLine, SkillChange } from '../../types/jobMatch';
 
 export type JobMatchOutcome =
   | { success: true; data: JobMatchResult }
@@ -65,3 +70,24 @@ export const runJobMatch = (jobDescription: unknown, resume: unknown, asOfMonth:
     return { success: false, error: { code: 'internal' } };
   }
 };
+
+export { removeConfirmedSkill, removeAllConfirmedSkills } from './skillLedger';
+export { JD_MIN_CHARS, JD_MAX_CHARS } from './validation';
+
+export const confirmSkill = (
+  resume: ResumeData,
+  ledger: readonly ResumeModification[],
+  requirement: SkillRequirement,
+  now: number,
+): SkillChange => addConfirmedSkill(resume, ledger, requirement, lookup, now);
+
+/** A requirement's name as a person would write it. */
+export const nameOf = (requirement: SkillRequirement): string => writtenForm(requirement, lookup);
+
+export const nameOfTerm = (term: string): string => {
+  const entry = lookup.resolve(normalizeText(term))?.entry;
+  return entry ? labelOf(entry) : term;
+};
+
+/** What the matcher reads from a resume, for showing to its owner. */
+export const readResume = (resume: ResumeData): readonly ResumeLine[] => normalizeResume(resume, lookup).lines;

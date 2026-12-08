@@ -8,6 +8,8 @@ interface HeaderProps {
   onBack: () => void;
   onBuildCoverLetter: () => void;
   onImport: (data: ResumeData) => void;
+  onMatchJob: () => void;
+  onPrefetchMatch?: () => void;
 }
 
 import { useState } from 'react';
@@ -21,7 +23,7 @@ import { resumePrintConfig } from '../utils/printConfig';
 
 import { Download } from 'lucide-react';
 
-const Header: React.FC<HeaderProps> = ({ resumeData, customization, onBack, onBuildCoverLetter, onImport }) => {
+const Header: React.FC<HeaderProps> = ({ resumeData, customization, onBack, onBuildCoverLetter, onImport, onMatchJob, onPrefetchMatch }) => {
   const [isImportOpen, setIsImportOpen] = useState(false);
 
 
@@ -58,6 +60,15 @@ const Header: React.FC<HeaderProps> = ({ resumeData, customization, onBack, onBu
             className="px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-md shadow-sm hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 dark:bg-gray-700 dark:text-teal-300 dark:border-gray-600 dark:hover:bg-gray-600 transition-colors"
           >
             Upload Resume
+          </button>
+
+          <button
+            onClick={onMatchJob}
+            onMouseEnter={onPrefetchMatch}
+            onFocus={onPrefetchMatch}
+            className="px-2 sm:px-3 py-2 text-xs sm:text-sm font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-md shadow-sm hover:bg-purple-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-purple-300 dark:border-gray-600 dark:hover:bg-gray-600 transition-colors"
+          >
+            Match to a job
           </button>
 
           <button

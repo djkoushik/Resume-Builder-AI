@@ -1,7 +1,7 @@
 # Job-gap checker: low-level architecture
 
 Covers Feature 1 (steps 1–12 of [the build plan](JOB_MATCH_BUILD_PLAN.md)). Types and rules:
-[JOB_MATCH_CONTRACTS.md](JOB_MATCH_CONTRACTS.md). Built so far: types, validation, text clean-up, skill and alias lists, resume reader, job post reader, matcher, skill add and undo.
+[JOB_MATCH_CONTRACTS.md](JOB_MATCH_CONTRACTS.md). Built so far: types, validation, text clean-up, skill and alias lists, resume reader, job post reader, matcher, skill add and undo, builder panel, public page and home link.
 
 ## 1. Where it runs
 

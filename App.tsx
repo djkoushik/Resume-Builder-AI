@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
 import { ResumeData, CustomizationSettings, CoverLetterData, initialResumeData, initialCustomizationSettings, initialCoverLetterData, syncResumeToLetter } from './types';
 import { updateMetaTags, SEO_CONFIGS } from './utils/seoUtils';
 import ResumeBuilder from './components/ResumeBuilder';
@@ -11,8 +11,12 @@ import Footer from './components/layout/Footer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsAndConditions from './components/legal/TermsAndConditions';
 import ContactPage from './components/legal/ContactPage';
+import { useJobMatchSession } from './hooks/useJobMatchSession';
 
-type AppView = 'landing' | 'resumeBuilderPage' | 'resumeBuilderTool' | 'coverLetterBuilderPage' | 'coverLetterBuilderTool' | 'privacy' | 'terms' | 'contact';
+// Lazy so the matching engine and skill lists load only on this page.
+const MatchJobPage = lazy(() => import('./components/jobMatch/MatchJobPage'));
+
+type AppView = 'landing' | 'resumeBuilderPage' | 'resumeBuilderTool' | 'coverLetterBuilderPage' | 'coverLetterBuilderTool' | 'matchJob' | 'privacy' | 'terms' | 'contact';
 
 const App: React.FC = () => {
   const [resumeData, setResumeData] = useState<ResumeData>(initialResumeData);
@@ -26,6 +30,8 @@ const App: React.FC = () => {
   // builder shell and a round-trip to the resume builder.
   const [coverLetterCustomization, setCoverLetterCustomization] = useState<CustomizationSettings>(initialCustomizationSettings);
   const [currentView, setCurrentView] = useState<AppView>('landing');
+  const jobMatch = useJobMatchSession(resumeData);
+  const { forgetAddedSkills } = jobMatch;
 
   // Handle browser navigation and initial route
   useEffect(() => {
@@ -55,6 +61,8 @@ const App: React.FC = () => {
         setCurrentView('coverLetterBuilderTool');
       } else if (path === '/cover-letter-builder') {
         setCurrentView('coverLetterBuilderPage');
+      } else if (path === '/match-to-a-job') {
+        setCurrentView('matchJob');
       } else {
         setCurrentView('landing');
       }
@@ -76,6 +84,9 @@ const App: React.FC = () => {
         break;
       case 'coverLetterBuilderPage':
         updateMetaTags(SEO_CONFIGS.coverLetterBuilder);
+        break;
+      case 'matchJob':
+        updateMetaTags(SEO_CONFIGS.matchJob);
         break;
       case 'privacy':
         updateMetaTags(SEO_CONFIGS.privacy);
@@ -124,6 +135,8 @@ const App: React.FC = () => {
             setCurrentView('coverLetterBuilderTool');
           } else if (url.pathname === '/cover-letter-builder') {
             setCurrentView('coverLetterBuilderPage');
+          } else if (url.pathname === '/match-to-a-job') {
+            setCurrentView('matchJob');
           } else {
             setCurrentView('landing');
           }
@@ -144,6 +157,13 @@ const App: React.FC = () => {
       ...syncResumeToLetter(newResumeData)
     }));
   }, []);
+
+  // A different resume arriving, as opposed to an edit. Skill group ids repeat
+  // between resumes, so the record of added skills must not carry over.
+  const handleResumeImport = useCallback((importedData: ResumeData) => {
+    forgetAddedSkills();
+    handleResumeChange(importedData);
+  }, [forgetAddedSkills, handleResumeChange]);
 
   const handleCoverLetterChange = useCallback((newCoverLetterData: CoverLetterData) => {
     setCoverLetterData(newCoverLetterData);
@@ -169,11 +189,17 @@ const App: React.FC = () => {
   // functional updates (prev => ...), so they compose correctly on top of this
   // in the same batch; doing it the other way round would clobber resumeMode.
   const handleImportResume = useCallback((importedData: ResumeData) => {
-    handleResumeChange({ ...importedData, resumeMode: 'simple' });
+    handleResumeImport({ ...importedData, resumeMode: 'simple' });
     setCustomization(prev => ({ ...prev, template: 'Professional' }));
     window.history.pushState({}, '', '/build-resume');
     setCurrentView('resumeBuilderTool');
-  }, [handleResumeChange]);
+  }, [handleResumeImport]);
+
+  // An upload on the match page: the same as above, but the visitor stays put.
+  const handleMatchPageImport = useCallback((importedData: ResumeData) => {
+    handleResumeImport({ ...importedData, resumeMode: 'simple' });
+    setCustomization(prev => ({ ...prev, template: 'Professional' }));
+  }, [handleResumeImport]);
 
   const handleStartBuilding = () => {
     setCurrentView('selector');
@@ -242,6 +268,28 @@ const App: React.FC = () => {
     );
   }
 
+  if (currentView === 'matchJob') {
+    return (
+      <div className="flex flex-col min-h-screen">
+        <Suspense fallback={<div className="flex-grow flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300" role="status">Loading…</div>}>
+          <MatchJobPage
+            resumeData={resumeData}
+            onResumeChange={handleResumeChange}
+            onResumeImport={handleMatchPageImport}
+            session={jobMatch}
+            onBack={handleBackToLanding}
+            onOpenBuilder={() => {
+              window.history.pushState({}, '', '/resume-builder/build');
+              setCurrentView('resumeBuilderTool');
+              window.scrollTo(0, 0);
+            }}
+          />
+        </Suspense>
+        <Footer />
+      </div>
+    );
+  }
+
   if (currentView === 'resumeBuilderPage') {
     return (
       <div className="flex flex-col min-h-screen">
@@ -288,6 +336,8 @@ const App: React.FC = () => {
         resumeData={resumeData}
         customization={customization}
         onResumeChange={handleResumeChange}
+        onResumeImport={handleResumeImport}
+        jobMatch={jobMatch}
         onCustomizationChange={handleCustomizationChange}
         onBack={() => {
           window.history.pushState({}, '', '/resume-builder');
@@ -308,7 +358,7 @@ const App: React.FC = () => {
         coverLetterData={coverLetterData}
         onUpdate={handleCoverLetterChange}
         resumeData={resumeData}
-        onResumeChange={handleResumeChange}
+        onResumeChange={handleResumeImport}
         customization={coverLetterCustomization}
         onCustomizationChange={setCoverLetterCustomization}
         onBack={() => {

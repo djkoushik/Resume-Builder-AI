@@ -28,7 +28,7 @@ const names = (keyword: string, term: string, lookup: Lookup): boolean => {
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The name as it should appear on the resume. */
-const writtenForm = (requirement: SkillRequirement, lookup: Lookup): string => {
+export const writtenForm = (requirement: SkillRequirement, lookup: Lookup): string => {
   const entry = requirement.origin === 'dictionary'
     ? lookup.resolve(normalizeText(requirement.term))?.entry
     : undefined;
@@ -101,10 +101,4 @@ export const removeAllConfirmedSkills = (resume: ResumeData, ledger: Ledger): Sk
     { resume, ledger },
   );
 
-/**
- * Run after every edit: forget entries whose text the user changed or removed.
- * After an import, start a new ledger instead, because group ids repeat.
- */
-export const reconcileLedger = (resume: ResumeData, ledger: Ledger): Ledger =>
-  ledger.filter(entry =>
-    resume.skills.some(group => group.id === entry.groupId && group.keywords.includes(entry.text)));
+export { reconcileLedger } from './reconcileLedger';

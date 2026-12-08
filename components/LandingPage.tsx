@@ -67,7 +67,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectResume, onSelectCover
           </h1>
 
           <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8">
-            Craft a professional, ATS-friendly resume in minutes.
+            Craft a professional, ATS-friendly resume in minutes, then check it against the job you're applying for.
           </p>
 
           <button
@@ -77,6 +77,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectResume, onSelectCover
           >
             Start Building
           </button>
+
+          {/* A real link, for search engines. App.tsx handles the navigation. */}
+          <p className="mt-6 text-base text-gray-600 dark:text-gray-300">
+            Already have a resume?{' '}
+            <a href="/match-to-a-job" className="font-semibold text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300">
+              Check it against a job
+            </a>
+          </p>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Free · no account</p>
         </div>
       </div>
 
