@@ -85,9 +85,19 @@ describe('skill matching', () => {
     expect(match).toMatchObject({ status: 'missing', matchMethod: 'related', related: [{ term: 'mysql' }] });
   });
 
-  it('points to a certificate when the platform itself is not named', () => {
+  it.each(['MySQL', 'Postgres', 'SQL Server', 'Oracle Database', 'SQLite'])('counts %s as SQL', has => {
+    expect(matchFor('sql', wants('SQL'), resume({ skills: skillList(has) }))).toMatchObject({
+      status: 'matched', matchMethod: 'contextual', confidence: 'medium', evidence: [{ rawText: has }],
+    });
+  });
+
+  it('does not count SQL as a particular database', () => {
+    expect(matchFor('mysql', wants('MySQL'), resume({ skills: skillList('SQL') })).status).toBe('missing');
+  });
+
+  it('counts a certificate as its platform', () => {
     const data = resume({ certifications: [{ id: 'c1', name: 'AWS Certified Developer', issuer: '', date: '' }] });
-    expect(matchFor('aws', wants('AWS'), data)).toMatchObject({ status: 'missing', matchMethod: 'related' });
+    expect(matchFor('aws', wants('AWS'), data).status).toBe('matched');
   });
 
   it('accepts an everyday word when it is a skill entry', () => {

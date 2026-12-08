@@ -1,7 +1,7 @@
 # Job-gap checker: low-level architecture
 
 Covers Feature 1 (steps 1–12 of [the build plan](JOB_MATCH_BUILD_PLAN.md)). Types and rules:
-[JOB_MATCH_CONTRACTS.md](JOB_MATCH_CONTRACTS.md). Built so far: types, validation, text clean-up, skill and alias lists, resume reader, job post reader, matcher.
+[JOB_MATCH_CONTRACTS.md](JOB_MATCH_CONTRACTS.md). Built so far: types, validation, text clean-up, skill and alias lists, resume reader, job post reader, matcher, skill add and undo.
 
 ## 1. Where it runs
 
@@ -52,7 +52,7 @@ components/jobMatch/
   JdInput.tsx  CoverageSummary.tsx  RequirementList.tsx
   LowConfidenceNotice.tsx  ResumeReading.tsx  TailorFakeDoor.tsx
 utils/analytics.ts                    anon id, track()
-utils/skills.ts                       addSkill / removeSkill
+services/jobMatch/skillLedger.ts      add / undo confirmed skills (done; App wiring comes with the panel)
 api/eventSink.ts                      insertEvent()
 ```
 

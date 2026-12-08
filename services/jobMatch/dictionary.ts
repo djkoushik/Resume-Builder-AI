@@ -50,3 +50,9 @@ export const createLookup = (source: Dictionary): Lookup => {
     spellings: [...known.keys()],
   };
 };
+
+const titleCase = (term: string): string =>
+  term.replace(/(^|[ /-])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase());
+
+/** A skill as it should be written on a resume. */
+export const labelOf = (entry: SkillEntry): string => entry.label ?? titleCase(entry.term);

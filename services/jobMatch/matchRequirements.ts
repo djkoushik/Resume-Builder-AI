@@ -31,6 +31,11 @@ interface Hit {
 /** Every dictionary skill the resume names, read once for all requirements. */
 const skillsShown = (resume: NormalizedResume, lookup: Lookup): Map<string, Hit[]> => {
   const shown = new Map<string, Hit[]>();
+  const add = (term: string, hit: Hit): void => {
+    const hits = shown.get(term);
+    if (hits) hits.push(hit);
+    else shown.set(term, [hit]);
+  };
 
   for (const line of resume.lines) {
     const tokens = tokenize(line.norm, lookup);
@@ -45,9 +50,9 @@ const skillsShown = (resume: NormalizedResume, lookup: Lookup): Map<string, Hit[
           tokens[match.from].before !== '' && (!next || next.before !== '');
         if (!listed && !inContext(match, matches, tokens, line.raw)) continue;
       }
-      const hits = shown.get(entry.term) ?? [];
-      hits.push({ line, method: ambiguous ? 'contextual' : method });
-      shown.set(entry.term, hits);
+      add(entry.term, { line, method: ambiguous ? 'contextual' : method });
+      // Using MySQL is evidence of SQL. The line itself shows why.
+      for (const proven of entry.implies ?? []) add(proven, { line, method: 'contextual' });
     }
   }
 

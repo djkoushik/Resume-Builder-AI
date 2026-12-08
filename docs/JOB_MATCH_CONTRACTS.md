@@ -46,6 +46,8 @@ export interface SkillEntry {
   type: SkillCategory;
   ambiguous?: boolean;               // also an ordinary word: needs context
   related?: readonly string[];       // shown as a hint, never counted
+  implies?: readonly string[];       // using this proves those: MySQL proves SQL
+  label?: string;                    // written form, where title case is wrong
 }
 
 export interface Dictionary {
@@ -278,6 +280,9 @@ export interface WaitlistRequest {
 
 **Skill matching**
 - Order: exact, alias, contextual (an ambiguous term accepted because of its context), related.
+- A skill listed in another's `implies` counts as found (`contextual`): MySQL, PostgreSQL and
+  other SQL databases prove SQL; AWS certificates prove AWS; the CKA proves Kubernetes. It does
+  not work the other way round.
 - A related technology is always `missing`.
 - A name inside a longer one does not count: "React Native" is not "React".
 - A name outside the dictionary is `matched` if written in the resume, otherwise `unknown`.
@@ -329,6 +334,8 @@ export interface WaitlistRequest {
 - An accepted alternative turns `not_satisfied` into `unknown`.
 
 **Ledger**
+- A confirmed skill goes into the first skills group, or a new "Skills" group if there is none,
+  written as the dictionary label (or as the job post wrote it, if not in the dictionary).
 - A skill already in the skills section is not added and not owned.
 - Untick removes one exact `text` from `groupId`; if it is not there, nothing is removed.
 - After every resume change, drop ledger entries whose text is gone.

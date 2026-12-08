@@ -15,6 +15,8 @@ export interface SkillEntry {
   type: SkillCategory;
   ambiguous?: boolean;               // also an ordinary word: needs context
   related?: readonly string[];       // shown as a hint, never counted
+  implies?: readonly string[];       // using this proves those: MySQL proves SQL
+  label?: string;                    // written form, where title case is wrong
 }
 
 export interface Dictionary {

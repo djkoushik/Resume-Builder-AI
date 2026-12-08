@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { createLookup, dictionary } from '../../services/jobMatch/dictionary';
+import { createLookup, dictionary, labelOf } from '../../services/jobMatch/dictionary';
 import { normalizeText } from '../../services/jobMatch/normalizeText';
 
 const lookup = createLookup(dictionary);
@@ -82,5 +82,24 @@ describe('lookup', () => {
 
   it('covers spoken languages', () => {
     expect(canonical('english')).toBe('english');
+  });
+});
+
+describe('written forms', () => {
+  it('changes only the capitals, never the name', () => {
+    const wrong = dictionary.terms.filter(entry => labelOf(entry).toLowerCase() !== entry.term);
+    expect(wrong).toEqual([]);
+  });
+
+  it.each([
+    ['sql', 'SQL'], ['mysql', 'MySQL'], ['javascript', 'JavaScript'], ['react', 'React'],
+    ['spring boot', 'Spring Boot'], ['ci/cd', 'CI/CD'], ['.net', '.NET'], ['gst', 'GST'],
+  ])('writes "%s" as "%s"', (term, written) => {
+    expect(labelOf(lookup.resolve(term)!.entry)).toBe(written);
+  });
+
+  it('only implies skills that exist', () => {
+    const missing = dictionary.terms.flatMap(entry => entry.implies ?? []).filter(term => !lookup.resolve(term));
+    expect(missing).toEqual([]);
   });
 });
