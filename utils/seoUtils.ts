@@ -67,6 +67,11 @@ const updateOrCreateMetaTag = (attrName: string, attrValue: string, content: str
  * SEO configurations for different pages
  */
 export const SEO_CONFIGS = {
+  matchJob: {
+    title: 'Check Your Resume Against a Job Description | BuildResumeNow',
+    description: 'Paste a job post and see which of its requirements your resume already shows. Free, no account, and the matching runs in your browser.',
+    canonical: 'https://buildresumenow.in/match-to-a-job',
+  },
   home: {
     title: 'AI Resume Builder | Free Online & ATS-Friendly CV Maker',
     description: 'Build a professional, ATS-friendly resume in minutes with our easy AI resume builder. Try our online CV maker for free and land your dream job!',

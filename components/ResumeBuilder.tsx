@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { ResumeData, CustomizationSettings } from '../types';
 import Header from './Header';
 import EditorPanel, { getResumeSections } from './editor/EditorPanel';
@@ -11,11 +11,20 @@ import { useViewport } from '../hooks/useViewport';
 import { usePdfExport } from '../hooks/usePdfExport';
 import { useResumeImport } from '../hooks/useResumeImport';
 import { resumePrintConfig } from '../utils/printConfig';
+import type { JobMatchSession } from '../hooks/useJobMatchSession';
+import { TargetIcon } from './builder/menuIcons';
+
+// Lazy so the matching engine and skill lists load only when asked for.
+const JobMatchPanel = lazy(() => import('./jobMatch/JobMatchPanel'));
+const prefetchJobMatch = () => { void import('./jobMatch/JobMatchPanel'); };
 
 interface ResumeBuilderProps {
   resumeData: ResumeData;
   customization: CustomizationSettings;
   onResumeChange: (data: ResumeData) => void;
+  /** For a resume loaded from a file, as opposed to an edit. */
+  onResumeImport: (data: ResumeData) => void;
+  jobMatch: JobMatchSession;
   onCustomizationChange: (settings: CustomizationSettings) => void;
   onBack: () => void;
   onBuildCoverLetter: () => void;
@@ -25,6 +34,8 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
   resumeData,
   customization,
   onResumeChange,
+  onResumeImport,
+  jobMatch,
   onCustomizationChange,
   onBack,
   onBuildCoverLetter,
@@ -37,7 +48,19 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
     getConfig: () => resumePrintConfig(resumeData, customization),
   });
 
-  const { modal: importModal, openImport } = useResumeImport(resumeData, onResumeChange);
+  const { modal: importModal, openImport } = useResumeImport(resumeData, onResumeImport);
+
+  const [isMatchOpen, setIsMatchOpen] = useState(false);
+  const matchPanel = isMatchOpen ? (
+    <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500/75 text-white" role="status">Loading…</div>}>
+      <JobMatchPanel
+        resumeData={resumeData}
+        onResumeChange={onResumeChange}
+        session={jobMatch}
+        onClose={() => setIsMatchOpen(false)}
+      />
+    </Suspense>
+  ) : null;
 
   // ---- Desktop: the original three-panel layout, untouched ----
   const desktop = (
@@ -45,7 +68,9 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       <Header
         resumeData={resumeData}
         customization={customization}
-        onImport={onResumeChange}
+        onImport={onResumeImport}
+        onMatchJob={() => setIsMatchOpen(true)}
+        onPrefetchMatch={prefetchJobMatch}
         onBack={onBack}
         onBuildCoverLetter={onBuildCoverLetter}
       />
@@ -71,13 +96,14 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
                 settings={customization}
                 onUpdate={onCustomizationChange}
                 resumeData={resumeData}
-                onImport={onResumeChange}
+                onImport={onResumeImport}
               />
             </div>
           )}
         </div>
       </main>
       <Footer />
+      {matchPanel}
     </div>
   );
 
@@ -91,6 +117,7 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
       accent="blue"
       onBack={onBack}
       menuActions={[
+        { label: 'Match to a job', onClick: () => setIsMatchOpen(true), icon: TargetIcon },
         { label: 'Upload Resume', onClick: openImport, icon: UploadIcon },
         { label: 'Build Cover Letter', onClick: onBuildCoverLetter, icon: MailIcon },
       ]}
@@ -116,12 +143,13 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({
             settings={customization}
             onUpdate={onCustomizationChange}
             resumeData={resumeData}
-            onImport={onResumeChange}
+            onImport={onResumeImport}
           />
         )
       }
     />
     {importModal}
+    {matchPanel}
     </>
   );
 };
