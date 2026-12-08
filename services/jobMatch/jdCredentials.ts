@@ -32,7 +32,26 @@ const LEVELS: ReadonlyArray<{ level: DegreeLevel; norm: RegExp; raw?: RegExp }> 
   { level: 'doctorate', norm: /\b(?:ph\.?d|doctorate|doctoral)\b/ },
 ];
 
-const fields = (norm: string): string[] | undefined => {
+/** Degree names that state their own subject. */
+const OWN_SUBJECT: ReadonlyArray<readonly [string, RegExp]> = [
+  ['commerce', /\b[bm]\.?com\b/],
+  ['computer applications', /\b(?:bca|mca)\b/],
+  ['pharmacy', /\b[bm]\.?pharm/],
+  ['nursing', /\b(?:gnm|anm)\b/],
+  ['medicine', /\bmbbs\b/],
+  ['law', /\bllb\b/],
+];
+
+/** "B.Sc Nursing", "M.Sc Physics": the subject follows with no "in". */
+const AFTER_SCIENCE = /\b[bm]\.?sc\.?\s*\(?\s*([a-z]+(?: (?:science|technology|engineering))?)/g;
+const NOT_A_SUBJECT = new Set(['in', 'or', 'and', 'with', 'from', 'degree', 'is', 'are', 'preferred', 'required', 'mandatory', 'graduate', 'graduates', 'candidates', 'holders']);
+
+const namedFields = (norm: string): string[] => [
+  ...[...norm.matchAll(AFTER_SCIENCE)].map(found => found[1]).filter(word => !NOT_A_SUBJECT.has(word)),
+  ...OWN_SUBJECT.filter(([, pattern]) => pattern.test(norm)).map(([subject]) => subject),
+];
+
+const fieldsAfterIn = (norm: string): string[] | undefined => {
   const after = /(?:degree|bachelor(?:'s|s)?|master(?:'s|s)?|diploma|graduat(?:e|ion)|b\.?tech|b\.?e\.?|mba)(?: degree)? in ([^.;()]+)/.exec(norm)?.[1];
   if (!after) return undefined;
 
@@ -43,6 +62,13 @@ const fields = (norm: string): string[] | undefined => {
     .filter(field => field !== '' && field.split(' ').length <= 5)
     .filter(field => !/\b(?:related|equivalent|similar|any|relevant|discipline|field|stream)\b/.test(field));
 
+  return list.length > 0 ? list : undefined;
+};
+
+const fields = (norm: string): string[] | undefined => {
+  // "B.Com or any degree" leaves the subject open.
+  if (/\bany (?:degree|graduate|discipline|stream|field)\b/.test(norm)) return undefined;
+  const list = [...new Set([...(fieldsAfterIn(norm) ?? []), ...namedFields(norm)])];
   return list.length > 0 ? list : undefined;
 };
 

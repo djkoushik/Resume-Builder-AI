@@ -1,6 +1,6 @@
 # Job-gap checker + AI tailoring — build plan
 
-**Status:** in progress. Done: types, input validation, text clean-up, skill and alias lists, resume reader, job post reader.
+**Status:** in progress. Done: types, input validation, text clean-up, skill and alias lists, resume reader, job post reader, matcher.
 **Contracts:** [`JOB_MATCH_CONTRACTS.md`](JOB_MATCH_CONTRACTS.md). **Where a step below disagrees with it, the contracts win.**
 **Created:** 2026-12-08
 **Architecture:** [`JOB_MATCH_ARCHITECTURE.md`](JOB_MATCH_ARCHITECTURE.md)

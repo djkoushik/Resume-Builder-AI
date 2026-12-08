@@ -279,6 +279,8 @@ export interface WaitlistRequest {
 **Skill matching**
 - Order: exact, alias, contextual (an ambiguous term accepted because of its context), related.
 - A related technology is always `missing`.
+- A name inside a longer one does not count: "React Native" is not "React".
+- A name outside the dictionary is `matched` if written in the resume, otherwise `unknown`.
 - No stemming and no fuzzy matching. Word forms that mean the same thing go in `aliases`.
 - A soft skill with no evidence is `unknown`, not `missing`.
 - Interests and references are not evidence. Nor are company, institution, certificate issuer,
@@ -301,7 +303,7 @@ export interface WaitlistRequest {
 
 **Coverage**
 - An alternative group counts once and is matched if any member is.
-- Credentials are never counted.
+- Credentials are never counted, and nor are `low` confidence requirements.
 - `unspecified` is shown when a post has no must-have or preferred headings.
 - If `evaluable` is 0, show no number.
 
@@ -319,6 +321,7 @@ export interface WaitlistRequest {
 **Degree**
 - A higher level satisfies a lower one. The field is judged separately.
 - Level met but field not found: `unknown`.
+- A degree with a blank or unreadable end date is not confirmed as finished.
 - No education entries, or a degree still in progress: `unknown`.
 - A degree whose level cannot be read (including postgraduate diplomas) never counts as
   `not_satisfied`: if no readable degree meets the requirement, the result is `unknown`.
