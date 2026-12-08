@@ -22,7 +22,7 @@ BROWSER                                                     VERCEL (api/index.ts
 |  +-----------------------------------------------+  |
 |        | JobMatchResult                             |
 |        v                                            |
-|  Results UI --"I do have this"--> onResumeChange    |
+|  Results UI --"I have this"--> onResumeChange    |
 |        |                                            |
 |  analytics.track() ------- counts only ------------------> POST /api/events --> event sink
 |  Tailor modal ------------ email (optional) -------------> POST /api/waitlist --> store
@@ -49,7 +49,7 @@ services/jobMatch/
   index.ts                            runJobMatch(jdText, resume)
 components/jobMatch/
   JobMatchPanel.tsx                   state machine
-  JdInput.tsx  CoverageSummary.tsx  RequirementList.tsx
+  JdInput.tsx  Results.tsx  SkillsTab.tsx  EligibilityTab.tsx
   LowConfidenceNotice.tsx  ResumeReading.tsx  TailorFakeDoor.tsx
 utils/analytics.ts                    anon id, track()
 services/jobMatch/skillLedger.ts      add / undo confirmed skills (done; App wiring comes with the panel)
@@ -92,7 +92,7 @@ idle --submit--> loading --> results
   +--- reset -------+--> inputError
 ```
 
-The result is derived. After "I do have this", update the resume and run steps 2 and 3 again
+The result is derived. After "I have this", update the resume and run steps 2 and 3 again
 rather than editing the result by hand. The component remembers which terms it added, so that
 unticking removes only those. Nothing is stored; a refresh clears it, as with the resume today.
 

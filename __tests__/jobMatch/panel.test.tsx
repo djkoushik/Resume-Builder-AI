@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import JobMatchPanel from '../../components/jobMatch/JobMatchPanel';
+import { shortTitle } from '../../components/jobMatch/EligibilityTab';
 import { useJobMatchSession } from '../../hooks/useJobMatchSession';
 import { initialResumeData, type ResumeData } from '../../types';
 
@@ -29,11 +30,11 @@ const POST = [
 
 let latest: ResumeData;
 
-const App: React.FC<{ resume?: ResumeData }> = ({ resume = own }) => {
+const App: React.FC<{ resume?: ResumeData; onClose?: () => void }> = ({ resume = own, onClose = () => {} }) => {
   const [data, setData] = useState(resume);
   const session = useJobMatchSession(data);
   latest = data;
-  return <JobMatchPanel resumeData={data} onResumeChange={setData} session={session} onClose={() => {}} />;
+  return <JobMatchPanel resumeData={data} onResumeChange={setData} session={session} onClose={onClose} />;
 };
 
 const check = (text = POST) => {
@@ -41,7 +42,8 @@ const check = (text = POST) => {
   fireEvent.click(screen.getByRole('button', { name: 'Check my resume' }));
 };
 
-const coverage = () => screen.getByText('Keyword coverage').parentElement!.textContent;
+const coverage = () => screen.getByRole('group', { name: 'Keyword coverage' }).textContent;
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('JobMatchPanel', () => {
   it('waits for enough text', () => {
@@ -53,45 +55,49 @@ describe('JobMatchPanel', () => {
   it('shows a count, never a score or a percentage', () => {
     render(<App />);
     check();
-    expect(coverage()).toContain('1 of 3 must-haves');
+    expect(coverage()).toContain('Must-haves1 of 3');
     expect(screen.getByRole('dialog').textContent).not.toMatch(/score|\d%|\bATS\b/i);
   });
 
   it('shows where a skill was found', () => {
     render(<App />);
     check();
-    fireEvent.click(screen.getByRole('button', { name: 'Found in Skills' }));
+    click('SQL');
     expect(screen.getByText(/“MySQL”/)).toBeInTheDocument();
   });
 
-  it('explains eligibility', () => {
+  it('explains eligibility on its own tab', () => {
     render(<App />);
     check();
+    click(/^Eligibility/);
     const section = screen.getByRole('region', { name: 'Eligibility' });
+    expect(within(section).getByText('3+ years of total experience')).toBeInTheDocument();
     expect(within(section).getByText('Not met')).toBeInTheDocument();
+    click(/3\+ years of total experience/);
     expect(within(section).getByText(/add up to no time/)).toBeInTheDocument();
+    expect(within(section).getByText(/From the job post/)).toBeInTheDocument();
   });
 
-  it('adds a ticked skill to the resume and takes it back on untick', () => {
+  it('adds a skill to the resume and takes it back on undo', () => {
     render(<App />);
     check();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I do have Docker' }));
+    click('I have Docker');
     expect(latest.skills[0].keywords).toEqual(['MySQL', 'Docker']);
-    expect(coverage()).toContain('2 of 3 must-haves');
-    expect(screen.getByText('you added this')).toBeInTheDocument();
+    expect(coverage()).toContain('Must-haves2 of 3');
+    expect(screen.getByText('Added to your Skills section.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I do have Docker' }));
+    click('Undo adding Docker');
     expect(latest).toEqual(own);
-    expect(coverage()).toContain('1 of 3 must-haves');
+    expect(coverage()).toContain('Must-haves1 of 3');
   });
 
   it('removes everything it added at once', () => {
     render(<App />);
     check();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I do have Docker' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I do have Terraform' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove added skills (2)' }));
+    click('I have Docker');
+    click('I have Terraform');
+    click('Remove added skills (2)');
     expect(latest).toEqual(own);
   });
 
@@ -105,8 +111,65 @@ describe('JobMatchPanel', () => {
   it('shows what it read from the resume', () => {
     render(<App />);
     check();
-    fireEvent.click(screen.getByRole('button', { name: 'Show how we read your resume' }));
+    click('How we read your resume');
     expect(screen.getByText('MySQL')).toBeInTheDocument();
+    click('Back to results');
+    expect(screen.queryByText('MySQL')).not.toBeInTheDocument();
+  });
+});
+
+describe('JobMatchPanel edge cases', () => {
+  const about = 'About us\n' + 'We are a friendly group of people who enjoy what we do. '.repeat(4);
+
+  it('warns instead of counting when the post says very little', () => {
+    render(<App />);
+    check(`Requirements\n- SQL\n${about}`);
+    expect(screen.getByText('We found only 1 clear requirement in this post')).toBeInTheDocument();
+    expect(screen.getByText(/Of the 1 skill we could check, 1 is in your resume/)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Keyword coverage' })).not.toBeInTheDocument();
+  });
+
+  it('treats "one of these" skills as one requirement', () => {
+    render(<App />);
+    check(`Requirements\n- Python or Java\n- SQL\n- Docker\n${about}`);
+    expect(coverage()).toContain('Must-haves1 of 3');
+    // Each row names its own skill first.
+    expect(screen.getByText(/One of: Python, Java\./)).toBeInTheDocument();
+    expect(screen.getByText(/One of: Java, Python\./)).toBeInTheDocument();
+
+    click('I have Python');
+    expect(coverage()).toContain('Must-haves2 of 3');
+    expect(screen.queryByRole('button', { name: 'I have Java' })).not.toBeInTheDocument();
+    expect(screen.getByText('Not needed: Java (covered by Python).')).toBeInTheDocument();
+  });
+
+  it('closes from the Done button', () => {
+    const onClose = jest.fn();
+    render(<App onClose={onClose} />);
+    check();
+    click('Done');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('short eligibility titles', () => {
+  const base = { id: 'c', type: 'credential' as const, priority: 'must' as const, confidence: 'high' as const };
+
+  it("uses the post's own capitals", () => {
+    expect(shortTitle({
+      ...base, kind: 'degree', degreeLevel: 'bachelor', fieldOfStudy: ['computer science', 'information technology'],
+      sourceText: "Bachelor's degree in Computer Science or Information Technology",
+    })).toBe("Bachelor's degree in Computer Science or Information Technology");
+    expect(shortTitle({
+      ...base, kind: 'experience', minYears: 2, experienceType: 'relevant', subject: 'python development',
+      sourceText: 'Minimum 2 years of hands-on Python development experience.',
+    })).toBe('2+ years · Python development');
+  });
+
+  it('keeps the whole sentence when the subject is not written that way', () => {
+    const sourceText = 'B.Com graduates only';
+    expect(shortTitle({ ...base, kind: 'degree', degreeLevel: 'bachelor', fieldOfStudy: ['commerce'], sourceText }))
+      .toBe(sourceText);
   });
 });
 

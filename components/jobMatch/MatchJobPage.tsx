@@ -53,7 +53,7 @@ const MatchJobPage: React.FC<MatchJobPageProps> = ({
             <>
               <p className="mt-1 mb-3 text-sm text-gray-600 dark:text-gray-300">
                 Using the resume{resumeData.basics.name.trim() ? ` for ${resumeData.basics.name.trim()}` : ''}.
-                Skills you tick below are added to it.
+                Skills you mark as yours below are added to it.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={onOpenBuilder} className={secondary}>Edit or download it</button>

@@ -7,7 +7,7 @@ import {
 } from '../../services/jobMatch';
 import JdInput from './JdInput';
 import Results from './Results';
-import { where } from './RequirementList';
+import { where } from './SkillsTab';
 
 const SECTIONS: Record<string, string> = {
   basics: 'Basics', summary: 'Summary', experience: 'Experience', education: 'Education',
@@ -38,10 +38,12 @@ export interface JobMatchContentProps {
   session: JobMatchSession;
   /** Why checking is not possible yet. The job post can still be pasted. */
   blocked?: string;
+  /** Set by the popup, which scrolls the results and keeps the actions in view. */
+  onDone?: () => void;
 }
 
 /** Paste, check and results. Shared by the builder popup and the public page. */
-const JobMatchContent: React.FC<JobMatchContentProps> = ({ resumeData, onResumeChange, session, blocked }) => {
+const JobMatchContent: React.FC<JobMatchContentProps> = ({ resumeData, onResumeChange, session, blocked, onDone }) => {
   const { draft, setDraft, submitted, setSubmitted, ledger, setLedger } = session;
   const [showReading, setShowReading] = useState(false);
 
@@ -64,59 +66,84 @@ const JobMatchContent: React.FC<JobMatchContentProps> = ({ resumeData, onResumeC
       ? confirmSkill(resumeData, ledger, requirement, Date.now())
       : removeConfirmedSkill(resumeData, ledger, requirement.term));
 
-  return (
-    <>
-    {error && (
-      <div role="alert" className="mb-4 p-3 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-gray-700 text-sm text-gray-800 dark:text-gray-200">
-        {errorMessage(error)}
+  const popup = onDone !== undefined;
+
+  const alert = error && (
+    <div role="alert" className="mb-4 p-3 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-gray-700 text-sm text-gray-800 dark:text-gray-200">
+      {errorMessage(error)}
+    </div>
+  );
+
+  if (!result) {
+    return (
+      <div className={popup ? 'min-h-0 overflow-y-auto px-4 sm:px-6 pb-5' : ''}>
+        {alert}
+        <JdInput value={draft} onChange={setDraft} onSubmit={() => setSubmitted(draft)} blocked={blocked} />
       </div>
-    )}
+    );
+  }
 
-    {result ? (
-      <>
-        <Results result={result} added={added} onToggle={toggle} onReset={() => setSubmitted(null)} />
+  const secondary = 'min-h-[44px] px-4 rounded-lg border border-gray-300 dark:border-gray-600 text-[13px] font-semibold text-gray-800 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700';
 
-        {ledger.length > 0 && (
-          <button
-            type="button"
-            onClick={() => apply(removeAllConfirmedSkills(resumeData, ledger))}
-            className="mt-4 text-sm text-red-500 hover:underline"
-          >
-            Remove added skills ({ledger.length})
-          </button>
+  return (
+    <div className={popup ? 'flex flex-col flex-1 min-h-0' : '-mx-4 sm:-mx-6'}>
+      <div className={popup ? 'flex-1 min-h-0 overflow-y-auto' : ''}>
+        {/* Kept mounted, so the open tab and rows are still there on return. */}
+        <div hidden={showReading}>
+          <Results
+            result={result}
+            added={added}
+            onToggle={toggle}
+            addedCount={ledger.length}
+            onRemoveAll={() => apply(removeAllConfirmedSkills(resumeData, ledger))}
+          />
+        </div>
+        {showReading && (
+          <div className="px-4 sm:px-6 py-4">
+            <h3 className="text-[13px] font-semibold text-gray-900 dark:text-white">How we read your resume</h3>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              If something is marked as not found but you know it's in there, this is where you'll see why.
+              Company, college and category names are not counted as skills.
+            </p>
+            <ul className="mt-2 p-3 rounded-xl bg-gray-50 dark:bg-gray-900 font-mono text-xs text-gray-700 dark:text-gray-300 space-y-1">
+              {readResume(resumeData).map((line, i) => (
+                <li key={i} className="break-words">
+                  <span className="text-gray-400">{where(line)} · </span>
+                  {line.raw}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
+      </div>
 
-        <div className="mt-5 border-t border-gray-200 dark:border-gray-700 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 border-t border-gray-200 dark:border-gray-700">
+        <button
+          type="button"
+          onClick={() => setShowReading(value => !value)}
+          className="min-h-[44px] text-[13px] font-medium text-blue-700 dark:text-blue-400 hover:underline"
+        >
+          {showReading ? 'Back to results' : 'How we read your resume'}
+        </button>
+        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setShowReading(value => !value)}
-            aria-expanded={showReading}
-            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+            onClick={() => {
+              setShowReading(false);
+              setSubmitted(null);
+            }}
+            className={secondary}
           >
-            {showReading ? 'Hide' : 'Show'} how we read your resume
+            Check another job
           </button>
-          {showReading && (
-            <>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                If something is marked as not found but you know it's in there, this is where you'll see why.
-                Company, college and category names are not counted as skills.
-              </p>
-              <ul className="mt-2 p-3 rounded-md bg-gray-50 dark:bg-gray-900 font-mono text-xs text-gray-700 dark:text-gray-300 space-y-1">
-                {readResume(resumeData).map((line, i) => (
-                  <li key={i} className="break-words">
-                    <span className="text-gray-400">{where({ ...line, rawText: line.raw })} · </span>
-                    {line.raw}
-                  </li>
-                ))}
-              </ul>
-            </>
+          {onDone && (
+            <button type="button" onClick={onDone} className="min-h-[44px] px-5 rounded-lg bg-blue-600 text-[13px] font-semibold text-white hover:bg-blue-700">
+              Done
+            </button>
           )}
         </div>
-      </>
-    ) : (
-      <JdInput value={draft} onChange={setDraft} onSubmit={() => setSubmitted(draft)} blocked={blocked} />
-    )}
-    </>
+      </div>
+    </div>
   );
 };
 

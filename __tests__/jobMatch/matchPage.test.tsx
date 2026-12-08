@@ -54,7 +54,8 @@ describe('match page', () => {
     expect(screen.getByText(/Using the resume for Test Person/)).toBeInTheDocument();
     paste();
     fireEvent.click(screen.getByRole('button', { name: 'Check my resume' }));
-    expect(screen.getByText('Keyword coverage').parentElement).toHaveTextContent('1 of 3 must-haves');
+    expect(screen.getByRole('group', { name: 'Keyword coverage' })).toHaveTextContent('Must-haves1 of 3');
+    expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
