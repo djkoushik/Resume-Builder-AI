@@ -104,7 +104,7 @@ describe('work experience', () => {
     expect(first.location).toBe('New York, NY');
     expect(first.isCurrent).toBe(true);
 
-    // 06/2016 must normalise to a form new Date() can parse, for the ATS scorer.
+    // 06/2016 must normalise to a form new Date() can parse.
     expect(second.startDate).toBe('June 2016');
     expect(Number.isNaN(new Date(second.startDate).getTime())).toBe(false);
   });

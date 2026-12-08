@@ -32,9 +32,8 @@ export const isCurrentDate = (value: string): boolean => CURRENT_WORDS.test(valu
 /**
  * Normalise a single date to `"March 2021"` (or `"2021"` when no month is given).
  *
- * `atsService` runs `new Date(exp.startDate)` for its experience-years maths, so
- * a format JS cannot parse silently degrades the user's ATS score. `"March 2021"`
- * parses; `"03/2021"` does not.
+ * Stored dates stay in a form `new Date()` can read: `"March 2021"` parses,
+ * `"03/2021"` does not.
  */
 export const normalizeDate = (raw: string): string => {
   const value = raw.trim();

@@ -89,7 +89,7 @@ This document serves as the visual and functional reference for the **Resume Bui
     -   **"Download PDF"**: Blue Split-Button.
         -   **Main Button**: Generates PDF.
         -   **Chevron**: Opens Dropdown Menu.
-            -   **Resume Score**: Opens **ATS Dashboard Modal**.
+            -   **Resume Score**: Opens **ATS Dashboard Modal**. *(Removed 2026-12-08.)*
             -   **Preview**: Opens PDF in new browser tab.
             -   **Download PDF**: Triggers file download.
 
@@ -171,7 +171,7 @@ This document serves as the visual and functional reference for the **Resume Bui
 ## 7. Artifacts & Modals
 
 ### 7.1 ATS Dashboard Modal
-**Trigger**: "Resume Score" item in Header Dropdown.
+**Trigger**: "Resume Score" item in Header Dropdown. *(Removed 2026-12-08; no current trigger.)*
 **Overlay**: Darkens the background content.
 
 **UI Sections**:
