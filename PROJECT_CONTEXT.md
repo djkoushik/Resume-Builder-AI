@@ -10,7 +10,7 @@ production site on 2026-08-29. Where existing docs in `docs/` disagree with this
 ## 1. Product
 
 BuildResumeNow is a **free, no-account, client-side resume and cover-letter builder** with
-AI-assisted text enhancement and an ATS (Applicant Tracking System) scoring engine.
+AI-assisted text enhancement. The ATS scoring feature was removed on 2026-12-08.
 
 - **Audience:** job seekers — students and working professionals.
 - **Value proposition:** produce an ATS-friendly, professionally typeset PDF in minutes.
@@ -28,8 +28,7 @@ AI-assisted text enhancement and an ATS (Applicant Tracking System) scoring engi
 | Cover letter builder (3 panels, 7 selectable templates) | `/cover-letter-builder/build` |
 | AI "Enhance with AI" on Summary + each Experience entry | `components/editor/*` |
 | AI cover-letter body drafting from resume data | `components/coverLetter/CoverLetterEditor.tsx` |
-| ATS score against a pasted job description | Header → Download PDF ▾ → Resume Score |
-| PDF download (browser print dialog → "Save as PDF") | Header dropdown |
+| PDF download (browser print dialog → "Save as PDF") | Header button |
 | JSON import / export of resume data | Custom mode → Layout tab |
 | Legal + contact pages | `/privacy-policy`, `/terms-and-conditions`, `/contact` |
 
@@ -47,14 +46,13 @@ Browser (React 19 SPA, Vite bundle)
                    │
                    └─ api/index.ts — a single Express 5 app, one serverless function
                         ├─ POST /api/ai         → OpenRouter, falls back to Gemini
-                        ├─ POST /api/ats-score  → services/atsService.ts (pure, in-process)
                         └─ GET  /api/health
 ```
 
 Key architectural facts:
 
 - **No database.** No user records, no saved resumes, no server-side session.
-- **Single API function.** `api/ai.ts`, `api/ats-score.ts` and `api/health.ts` exist as
+- **Single API function.** `api/ai.ts` and `api/health.ts` exist as
   standalone `@vercel/node` handlers but are **unreachable in production** — the
   `vercel.json` rewrite `"/api/(.*)" → "/api/index.js"` sends every API path to the
   Express app. They are duplicated, drifting dead code. (Verified: `/api/health` on prod
@@ -80,7 +78,6 @@ Key architectural facts:
 | Icons | `lucide-react` (7 files) + many hand-inlined SVGs | two icon idioms coexist |
 | API runtime | Express 5 on `@vercel/node` | `local-server.ts` runs the same app on :3001 |
 | AI | `@openrouter/sdk` (primary) → `@google/genai` (fallback) | server-side only |
-| ATS | `fuse.js` fuzzy matching + a hand-built skill dictionary | server-side only |
 | PDF | The browser's own print pipeline (`window.print()` + `@media print`) | No library. Output carries a real text layer. |
 | Analytics | Google Analytics 4 (`G-X2S7ZJMFS6`) in `index.html` | no custom events |
 | Tests | Jest 30 + jsdom + Testing Library | `__tests__/`, cover-letter focused |
@@ -105,12 +102,10 @@ api/
   aiPresets.ts              ★ Server-owned prompts + model params for /api/ai. The client
                             names an operation; everything else is decided here.
   parseResumeSupport.ts     Request guards, rate limiter and prompt for /api/parse-resume.
-  ai.ts, ats-score.ts,      Dead in production — shadowed by the vercel.json rewrite.
-  health.ts
+  ai.ts, health.ts          Dead in production — shadowed by the vercel.json rewrite.
 local-server.ts             Boots api/index.ts on :3001 for `npm run dev`.
 
 services/
-  atsService.ts             ATS scoring engine (server-side, pure function).
   geminiService.ts          5-line back-compat re-export of utils/aiClient.
 utils/
   printDocument.ts          ★ PDF export — clones the preview into #print-root and prints.
@@ -118,10 +113,9 @@ utils/
   aiClient.ts               ★ Client's only AI entry point — posts { operation, prompt }
                             to /api/ai. Also trims oversized cover-letter context.
   seoUtils.ts               updateMetaTags() + per-page SEO_CONFIGS.
-  ats/canonicalMap.ts       Skill dictionary: standardSkills, canonicalMap aliases, stopWords.
 
 components/
-  Header.tsx                Resume-tool header: PDF options dropdown + ATS modal trigger.
+  Header.tsx                Resume-tool header: Upload, Cover Letter and Download PDF buttons.
   LandingPage.tsx           Marketing hero + "Choose what to build" cards.
   ResumeBuilderPage.tsx     Simple-vs-Custom mode chooser (SEO landing).
   CoverLetterBuilderPage.tsx Cover-letter SEO landing.
@@ -131,7 +125,6 @@ components/
   preview/                  Centre panel: ResumeTemplate switch + 6 resume templates.
   customization/            Right panel: Template/Color/Typography/Layout tabs.
   coverLetter/              Full cover-letter feature incl. templates/ (8 files, 7 wired).
-  ats/                      ATS modal, dashboard, score, metrics, gap analysis, alerts.
   ui/                       Input, Textarea (hosts the "Enhance with AI" button), Select,
                             Accordion, Toast.
   layout/Footer.tsx         Global footer.
@@ -207,22 +200,6 @@ React components and posted on every request, which is what let `/api/ai` be dri
 general-purpose LLM. Adding an operation means adding it there *and* to `AiOperation` in
 `utils/aiClient.ts`. Never accept a prompt template from the client.
 
-### 5.4 ATS flow
-
-```
-Header ▾ → "Resume Score" → ATSModal → ATSDashboard
-  → POST /api/ats-score { candidate: <entire ResumeData>, jobDescription: { description } }
-  → services/atsService.calculateATSScore
-       Phase 0  regex-extract years-of-experience from the JD text
-       Phase 1  extract skills: substring scan of the JD against standardSkills + aliases
-       Phase 2  lowercase/trim normalisation
-       Phase 3  canonicalisation: exact → alias → Fuse fuzzy (threshold 0.3)
-       Phase 4  score = 0.40·hard_constraints + 0.35·skill_match + 0.25·semantic_match
-       Phase 5  gap analysis (top 5 critical / bonus missing) + seniority flag
-  → ATSScore / ATSMetrics / ATSGapAnalysis / ATSAlerts
-  → "Add skill" pushes the keyword into resumeData.skills[0].keywords via Header.handleAddSkill
-```
-
 ---
 
 ## 6. Deployment
@@ -263,7 +240,7 @@ consistently. Reuse these exact values.
 | --- | --- |
 | Primary action / resume brand | `blue-600` bg, `blue-700` hover, `blue-500` focus ring |
 | Cover-letter brand | `green-600` / `green-700`, accents `green-50`/`green-200`/`green-700` |
-| ATS / "Recommended" accent | `purple-600`, `purple-50` |
+| "Advanced" / analysis accent | `purple-600`, `purple-50` |
 | App background | `bg-gray-100` light, `dark:bg-gray-900` |
 | Surface / card | `bg-white`, `dark:bg-gray-800` |
 | Preview gutter | `bg-gray-200`, `dark:bg-gray-700` |
@@ -308,7 +285,7 @@ fallback block covers them. Do not add a `.dark`-class-based component and expec
 - **Accordion (`ui/Accordion.tsx`):** supports controlled *and* uncontrolled use; the
   editor panels drive it controlled so only one section is open at a time. Optional
   `dragHandle` slot.
-- **Modal:** the only pattern is `ats/ATSModal.tsx` — `fixed inset-0 z-50`,
+- **Modal:** follow `import/ImportResumeModal.tsx` — `fixed inset-0 z-50`,
   `bg-gray-500 bg-opacity-75` backdrop, backdrop click closes, inner
   `onClick={e => e.stopPropagation()}`, `sm:max-w-4xl`, body `max-h-[80vh] overflow-y-auto`.
 - **Dropdown menu:** `Header.tsx` — `origin-top-right absolute right-0 mt-2 w-72 rounded-lg
@@ -320,7 +297,6 @@ fallback block covers them. Do not add a `.dark`-class-based component and expec
   **Only the cover-letter editor uses it** — everything else still uses `alert()`. New work
   should use `Toast`.
 - **Animations:** only `animate-slideIn` is defined in `tailwind.config.js`.
-  (`ATSDashboard` references `animate-fadeIn`, which does not exist and silently no-ops.)
 
 ### Layout & breakpoints
 
@@ -374,7 +350,6 @@ Key facts:
 | --- | --- |
 | *(none — export is native)* | PDF export is `window.print()` against a print stylesheet. No CDN, no library, nothing to break. The output is a real text-layer PDF that ATS software can parse. |
 | `@openrouter/sdk` + `@google/genai` | Both AI paths. The free OpenRouter model is rate-limited; the Gemini fallback fires on *any* OpenRouter throw. |
-| `fuse.js` | ATS fuzzy skill matching. Server-side only — it is not in the client bundle. |
 | `lucide-react` | Icons in 7 components. Tree-shaken, but mixing it with inline SVG is inconsistent. |
 | `react` 19 | `AuthProvider` runs under `StrictMode`, so effects double-invoke in dev. |
 | Google Identity Services (CDN) | Loaded on every page even though sign-in is disabled. |
@@ -394,7 +369,7 @@ Key facts:
 1. **`favicon.png` is 1.14 MB.** The single highest-leverage fix in the repo. It should be
    a few KB.
 2. **No route-level code splitting.** All six resume templates, all eight cover-letter
-   templates, the ATS dashboard and the three legal pages ship to a visitor who only
+   templates and the three legal pages ship to a visitor who only
    opens the landing page. `React.lazy` on the template switches and the legal routes is
    the obvious win.
 3. **Tailwind scans `node_modules`.** `content: ["./**/*.{tsx,ts,jsx,js}"]` triggers
@@ -409,9 +384,7 @@ Key facts:
 5. **PDF generation blocks the main thread** at `html2canvas` `scale: 3` with no progress
    UI beyond the dropdown closing.
 6. **Serverless:** `/api/ai` is I/O-bound on the model call; a slow OpenRouter response
-   followed by a Gemini retry can approach the Vercel function timeout. `/api/ats-score`
-   is pure CPU and fast, but it re-instantiates a `Fuse` index at module load (fine — it
-   is module-scoped and reused across warm invocations).
+   followed by a Gemini retry can approach the Vercel function timeout.
 7. **Fonts:** the Google Fonts stylesheet in `index.html` is deferred via the
    `media="print"` / `onload` trick, but each template *additionally* injects an
    `@import url(...)` at render time — a render-blocking request inside the component tree.
@@ -449,18 +422,14 @@ Key facts:
    mechanism sits behind `checkRateLimit`/`checkAiRateLimit`, so a shared KV store (Upstash
    Redis) can replace it without either route changing. Also note IP is the only handle the
    app has — there is no sign-in — so a shared office or campus NAT hits the cap together.
-2. **`/api/ats-score` accepts an arbitrary `candidate` object** and `JSON.stringify`s the
-   whole thing for semantic matching — an unbounded payload is an easy CPU/memory DoS.
-   The 256 KB body limit bounds a single request but not the number of them; the route has
-   no rate limit of its own.
-3. **JSON import is not validated.** `CustomizationPanel.handleFileChange` merges parsed
+2. **JSON import is not validated.** `CustomizationPanel.handleFileChange` merges parsed
    JSON over `initialResumeData` with only shallow guards; a malformed file can put
    non-string values into fields that templates render.
-4. **`src/config/privateConfig.ts` is committed and bundled.** Its header comment claims it
+3. **`src/config/privateConfig.ts` is committed and bundled.** Its header comment claims it
    is "not exposed to client bundle" — that is false: `Footer.tsx` imports it, so every
    value in it ships to the browser. Today it holds only a public support address, which is
    fine; **never put an actual secret in that file.**
-5. `/api/ats-score` and `/api/parse-resume` still log more than `/api/ai` does. `/api/ai`
+4. `/api/parse-resume` still logs more than `/api/ai` does. `/api/ai`
    logs only `{ operation, promptLength }` — never prompt content, which is user PII.
 
 ---
@@ -469,7 +438,7 @@ Key facts:
 
 Recorded, **not to be refactored on sight**. Fix only when a feature genuinely requires it.
 
-1. **Duplicate API implementations.** `api/ai.ts` / `api/ats-score.ts` / `api/health.ts`
+1. **Duplicate API implementations.** `api/ai.ts` / `api/health.ts`
    duplicate `api/index.ts` and are unreachable behind the rewrite. Two copies of the AI
    logic will drift. *If you change AI behaviour, change `api/index.ts` — that is the live one.*
 2. **Dead code:**
@@ -479,7 +448,6 @@ Recorded, **not to be refactored on sight**. Fix only when a feature genuinely r
    - `App.tsx` still defines `handleStartBuilding`, `handleSelectResume`,
      `handleSelectCoverLetter`, `handleGoToResume`, which set view names
      (`'selector'`, `'resume'`, `'coverLetter'`) that are **not in the `AppView` union**.
-   - `services/atsService.ts` computes `jdExperienceKeywords` and never uses it.
    - `react-helmet-async` is a dependency with zero imports.
    - `hooks/usePageSEO.ts` and `utils/seoUtils.updateMetaTags` are two parallel SEO
      mechanisms; `App.tsx` uses the latter, two pages use the former, and they overwrite
@@ -487,28 +455,12 @@ Recorded, **not to be refactored on sight**. Fix only when a feature genuinely r
 3. **`MinimalistTemplate` is orphaned.** `CoverLetterTemplateRenderer` has a `'minimalist'`
    case, but `coverLetterTemplates` in `types.ts` lists only 7 ids — the picker can never
    select it.
-4. ~~**`services/atsService.ts` writes to the filesystem.**~~ **Fixed** — the
-   `require('fs').appendFileSync('debug_ats.log', …)` per-keyword debug block was
-   deleted (it also used CommonJS `require` in an ESM module).
-5. ~~**Naive JD skill extraction produces false positives.**~~ **Fixed** — a
-   `mentions(haystack, needle)` helper in `atsService.ts` now matches skills as
-   standalone tokens (`(?<![a-z0-9+#.])…(?![a-z0-9+#.])`, needle escaped), so
-   `"r"` / `"go"` / `"c#"` / `.net` are no longer pulled out of ordinary words.
-   Applied to JD extraction, the candidate-summary fallback, and the semantic
-   token match. The unescaped `${kw}` in the bonus/critical regex (which threw
-   on a skill like `c++`) is escaped too. Covered by
-   `__tests__/services/atsService.test.ts` (the first tests for this file);
-   `jest.config.cjs` gained a `.js`-extension mapper and `esModuleInterop` so
-   `atsService` and its `fuse.js` import resolve under ts-jest.
-6. ~~**`Header.handleAddSkill` builds an invalid `Skill`.**~~ **Fixed** — the
-   zero-skill-categories fallback now emits `{ id: \`skill-${Date.now()}\`, name,
-   keywords }` (was `{ name, level: "", keywords }` — no `id`, bogus `level`). The
-   mobile path (`useAtsModal`) was already correct.
+4–6. Removed: these covered the ATS scoring feature, deleted on 2026-12-08.
 7. **Testing setup is fragile.** `jest.config.cjs` uses `preset: 'ts-jest'`, but neither
    `ts-jest` nor `@types/jest` is in `devDependencies` — tests run only because `ts-jest`
    resolves transitively, and `tsc --noEmit` reports ~40 errors in test files for the
    missing types. Coverage is mostly cover-letter + the resume-import suites;
-   `atsService` now has a small suite (word-boundary matching only), and
+   and
    `utils/printDocument` has a full one. **Still no tests for the resume templates.**
 8. **Full suite green.** `npm test` = 206/206. The long-standing
    `CoverLetterWorkflow › form validation prevents invalid submissions` failure was a
@@ -538,7 +490,7 @@ Read this section before touching anything below.
 
 | Area | Risk |
 | --- | --- |
-| **`ResumeData` shape** | Consumed by 6 resume templates, `EditorPanel`, `atsService`, the JSON import/export round-trip, and the cover-letter sync. Adding an optional field with a default is safe; renaming or removing one breaks every template *and* every previously exported `resume.json` a user still has. There is no migration path and no schema version. **Add a `version` field before the first breaking change.** |
+| **`ResumeData` shape** | Consumed by 6 resume templates, `EditorPanel`, the JSON import/export round-trip, and the cover-letter sync. Adding an optional field with a default is safe; renaming or removing one breaks every template *and* every previously exported `resume.json` a user still has. There is no migration path and no schema version. **Add a `version` field before the first breaking change.** |
 | **`resumeData.layout`** | Keyed by template name. A new multi-column template needs an entry in `initialResumeData.layout`, or `EditorPanel` falls back to the flat `sectionOrder` list and drag-and-drop across columns silently stops working. Imported JSON from before a new template will lack the key — the shallow merge in `handleFileChange` covers this only because it spreads `initialResumeData.layout` first. |
 | **`#resume-preview` / `#cover-letter-preview` DOM ids** | PDF export finds the element by `getElementById` and clones it. Renaming the id breaks downloads with only a `console.error`. The mobile `PreviewViewport` deliberately scales a **wrapper** around this node, not the node — keep it that way; a `transform` / `zoom` on the node itself corrupts the export. Verify a real download at mobile, tablet and desktop after any preview change. |
 | **PDF fidelity** | Export prints the cloned DOM, so anything that renders differently under `@media print` than on screen shows up only in the PDF. The print block in `index.css` neutralises the templates' `min-height: 297mm/11in` (it would otherwise add a blank trailing page) and forces `print-color-adjust: exact` so sidebar fills survive. **Always verify a real download, not just the preview** — `scripts/` has no harness, but headless Chrome + `Page.printToPDF` reproduces it exactly. |
@@ -555,7 +507,7 @@ Read this section before touching anything below.
 
 ## 13. Development principles for this repo
 
-1. **`api/index.ts` is the live API.** Do not add routes to `api/ai.ts` / `api/ats-score.ts`.
+1. **`api/index.ts` is the live API.** Do not add routes to `api/ai.ts`.
 2. **Never change `ResumeData` in a breaking way.** New fields are optional and defaulted in
    `initialResumeData`, and must survive the JSON import merge.
 3. **Verify PDF output, not just the preview**, for any change to a template, preview container, or the print block in `index.css`.

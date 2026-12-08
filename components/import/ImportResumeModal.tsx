@@ -164,7 +164,7 @@ const ImportResumeModal: React.FC<ImportResumeModalProps> = ({
         <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
         {/*
-          Follows the ATSModal shell, with two of its mobile defects fixed:
+          Modal shell that avoids two mobile defects:
           `w-full` below sm: so the panel fills the gutters rather than
           shrink-wrapping, and no pb-20 eating the bottom of a phone screen.
         */}

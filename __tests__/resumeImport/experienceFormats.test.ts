@@ -117,7 +117,7 @@ describe('date formats', () => {
     expect(entry.startDate).toBe(start);
     expect(entry.endDate).toBe(end);
     expect(entry.isCurrent).toBe(current);
-    // The ATS scorer runs new Date() over these.
+    // Stored dates must be readable by new Date().
     expect(Number.isNaN(new Date(entry.startDate).getTime())).toBe(false);
   });
 });

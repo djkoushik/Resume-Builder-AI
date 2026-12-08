@@ -3,7 +3,6 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { OpenRouter } from '@openrouter/sdk';
 import { GoogleGenAI } from '@google/genai';
-import { calculateATSScore } from '../services/atsService.js';
 import { validateAiRequest } from './aiPresets.js';
 import {
   buildParsePrompt,
@@ -182,23 +181,6 @@ app.post('/api/ai', async (req, res) => {
 
   console.log(`✅ /api/ai served by ${usedProvider}`);
   res.json({ success: true, content: result, provider: usedProvider });
-});
-
-// ATS Score endpoint
-app.post('/api/ats-score', async (req, res) => {
-  try {
-    const { candidate, jobDescription } = req.body;
-
-    if (!candidate || !jobDescription) {
-      return res.status(400).json({ success: false, error: 'Missing candidate or jobDescription' });
-    }
-
-    const result = calculateATSScore(candidate, jobDescription);
-    res.json({ success: true, data: result });
-  } catch (error) {
-    console.error('ATS Error:', error);
-    res.status(500).json({ success: false, error: 'Failed to calculate ATS score' });
-  }
 });
 
 // Resume import refinement endpoint.
