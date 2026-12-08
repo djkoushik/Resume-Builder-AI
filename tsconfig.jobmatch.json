@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": true },
+  "include": ["types/jobMatch.ts", "services/jobMatch/**/*.ts", "vite-env.d.ts"]
+}
