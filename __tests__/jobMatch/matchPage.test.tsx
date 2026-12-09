@@ -36,7 +36,23 @@ const paste = () => fireEvent.change(screen.getByLabelText('Job description'), {
 describe('home page entry', () => {
   it('links to the match page', () => {
     render(<LandingPage onSelectResume={() => {}} onSelectCoverLetter={() => {}} />);
-    expect(screen.getByRole('link', { name: 'Check it against a job' })).toHaveAttribute('href', '/match-to-a-job');
+    expect(screen.getByRole('link', { name: 'Check against a job' })).toHaveAttribute('href', '/match-to-a-job');
+  });
+
+  it('shows an example of the product, hidden from screen readers, with fixed numbers', () => {
+    // A visitor who prefers no motion sees the final number straight away.
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'), media: query,
+      addEventListener: () => {}, removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    const { container } = render(<LandingPage onSelectResume={() => {}} onSelectCoverLetter={() => {}} />);
+    const example = screen.getByText('Example resume and job post').closest('[aria-hidden="true"]')!;
+    expect(example).toHaveAttribute('aria-hidden', 'true');
+    expect(example).toHaveTextContent('13');
+    expect(example).toHaveTextContent('of 15');
+    expect(container.textContent).not.toMatch(/Free · no account/);
+    window.matchMedia = original;
   });
 });
 

@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { useViewport } from '../hooks/useViewport';
+import HeroPreview from './landing/HeroPreview';
 // import AuthButton from './AuthButton';
 
 interface LandingPageProps {
@@ -59,32 +60,50 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectResume, onSelectCover
         {/* <AuthButton /> */}
       </div>
 
-      {/* Hero Section - Centered */}
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <div className="max-w-3xl">
-          <h1 className="text-5xl md:text-6xl font-bold text-gray-800 dark:text-white mb-8">
-            Build Your Story with an <span className="text-blue-500">AI Resume Builder</span>
-          </h1>
+      {/* Hero: copy on the left, an example of the product on the right */}
+      <div className="min-h-[100svh] md:min-h-screen flex items-center justify-center overflow-hidden pt-20 pb-6 md:py-24">
+        <div className="w-full max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 items-center text-left">
+          <div>
+            <h1
+              className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-gray-800 dark:text-white motion-safe:animate-hero-rise"
+            >
+              Build Your Story with an <span className="text-blue-600 dark:text-blue-400">AI Resume Builder</span>
+            </h1>
 
-          <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8">
-            Craft a professional, ATS-friendly resume in minutes, then check it against the job you're applying for.
-          </p>
+            <p
+              className="mt-3 md:mt-5 text-base md:text-xl text-gray-600 dark:text-gray-300 motion-safe:animate-hero-rise"
+              style={{ animationDelay: '0.12s' }}
+            >
+              Craft an ATS-friendly resume in minutes, then check it against the job you want.
+            </p>
 
-          <button
-            onClick={handleStartBuilding}
-            aria-label="Start building your resume"
-            className="px-8 py-4 bg-blue-600 text-white font-bold text-lg rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:focus:ring-blue-800 transition-all duration-300 transform hover:scale-105"
-          >
-            Start Building
-          </button>
+            <div className="mt-5 md:mt-7 flex flex-wrap gap-3 motion-safe:animate-hero-rise" style={{ animationDelay: '0.24s' }}>
+              <button
+                onClick={handleStartBuilding}
+                aria-label="Start building your resume"
+                className="flex flex-1 md:flex-none items-center justify-center px-4 md:px-8 py-3 min-h-[44px] whitespace-nowrap bg-blue-600 text-white font-bold text-sm md:text-base rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:focus:ring-blue-800 transition-all duration-300 transform hover:scale-105"
+              >
+                Start Building
+              </button>
+              {/* A real link, for search engines. App.tsx handles the navigation. */}
+              <a
+                href="/match-to-a-job"
+                className="flex-1 md:flex-none inline-flex items-center justify-center px-4 md:px-6 py-3 min-h-[44px] whitespace-nowrap bg-white dark:bg-gray-800 text-gray-900 dark:text-white font-semibold text-sm md:text-base rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:focus:ring-blue-800 transition-colors"
+              >
+                Check against a job
+              </a>
+            </div>
 
-          {/* A real link, for search engines. App.tsx handles the navigation. */}
-          <p className="mt-6 text-base text-gray-600 dark:text-gray-300">
-            Already have a resume?{' '}
-            <a href="/match-to-a-job" className="font-semibold text-blue-600 dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300">
-              Check it against a job
-            </a>
-          </p>
+            <p
+              className="mt-3 md:mt-4 flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 motion-safe:animate-hero-rise"
+              style={{ animationDelay: '0.36s' }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" aria-hidden="true" />
+              Your resume stays in your browser
+            </p>
+          </div>
+
+          <HeroPreview />
         </div>
       </div>
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { CoverageBucket, JobMatchResult, SkillRequirement } from '../../types/jobMatch';
 import SkillsTab from './SkillsTab';
 import EligibilityTab from './EligibilityTab';
+import { Bar, Stat } from './CoverageStat';
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -12,35 +13,6 @@ const headline = (coverage: JobMatchResult['coverage']): { bucket: CoverageBucke
   if (coverage.preferred.evaluable > 0) return { bucket: coverage.preferred, label: 'Preferred' };
   return null;
 };
-
-const stat = 'min-w-0 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-3';
-
-interface StatProps {
-  label: string;
-  value: number;
-  total: number;
-  suffix?: string;
-  children?: React.ReactNode;
-}
-
-const Stat: React.FC<StatProps> = ({ label, value, total, suffix = '', children }) => (
-  <div className={stat}>
-    <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-    <p className="mt-1 text-[13px] text-gray-700 dark:text-gray-300">
-      <span className="text-[28px] leading-tight font-bold text-gray-900 dark:text-white">{value}</span> of {total}{suffix}
-    </p>
-    {children}
-  </div>
-);
-
-/** One segment per requirement. Decoration: the numbers above say the same. */
-const Bar: React.FC<{ bucket: CoverageBucket }> = ({ bucket }) => (
-  <div className="mt-2 flex gap-0.5" aria-hidden="true">
-    {Array.from({ length: bucket.evaluable }, (_, i) => (
-      <span key={i} className={`h-1 flex-1 rounded-sm ${i < bucket.matched ? 'bg-green-600 dark:bg-green-400' : 'bg-gray-200 dark:bg-gray-700'}`} />
-    ))}
-  </div>
-);
 
 interface ResultsProps {
   result: JobMatchResult;
