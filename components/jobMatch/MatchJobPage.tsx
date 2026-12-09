@@ -32,8 +32,16 @@ const MatchJobPage: React.FC<MatchJobPageProps> = ({
   return (
     <main className="flex-grow bg-gray-100 dark:bg-gray-900 text-left px-4 py-6">
       <div className="max-w-2xl mx-auto space-y-4">
-        <button type="button" onClick={onBack} className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
-          ← Home
+        {/* The same back button as the resume builder page. */}
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          Back to Home
         </button>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white">Check your resume against a job</h1>
 
