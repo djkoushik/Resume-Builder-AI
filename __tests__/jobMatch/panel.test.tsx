@@ -85,9 +85,13 @@ describe('JobMatchPanel', () => {
     click('I have Docker');
     expect(latest.skills[0].keywords).toEqual(['MySQL', 'Docker']);
     expect(coverage()).toContain('Must-haves2 of 3');
-    expect(screen.getByText('Added to your Skills section.')).toBeInTheDocument();
+    const addedList = screen.getByRole('region', { name: 'Added by you' });
+    expect(within(addedList).getByText('Docker')).toBeInTheDocument();
+    expect(within(addedList).getByText('Added to your Skills section.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Not found in your resume' })).queryByText('Docker')).not.toBeInTheDocument();
 
     click('Undo adding Docker');
+    expect(screen.queryByRole('region', { name: 'Added by you' })).not.toBeInTheDocument();
     expect(latest).toEqual(own);
     expect(coverage()).toContain('Must-haves1 of 3');
   });
