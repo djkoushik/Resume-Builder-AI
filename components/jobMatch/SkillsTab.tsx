@@ -102,6 +102,35 @@ const FoundGroup: React.FC<GroupProps> = ({ title, rows, all }) => {
   );
 };
 
+interface GapRowProps {
+  row: SkillRow;
+  note: string;
+  added: boolean;
+  onToggle: (requirement: SkillRequirement, checked: boolean) => void;
+}
+
+const GapRow: React.FC<GapRowProps> = ({ row, note, added, onToggle }) => {
+  const name = nameOf(row.requirement);
+  const dot = added ? 'bg-green-600' : row.match.status === 'unknown' ? 'bg-gray-400' : 'bg-amber-400';
+  return (
+    <li className={`${card} flex flex-wrap items-center gap-3 px-3.5 py-3`}>
+      <span className={`w-2 h-2 flex-shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+      <div className="flex-1 basis-36 min-w-0">
+        <p className="text-sm font-semibold text-gray-900 dark:text-white break-words">{name}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">{note}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => onToggle(row.requirement, !added)}
+        aria-label={added ? `Undo adding ${name}` : `I have ${name}`}
+        className={`min-h-[44px] px-3.5 rounded-lg border text-[13px] font-semibold ${added ? 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' : 'border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-700'}`}
+      >
+        {added ? 'Undo' : '+ I have this'}
+      </button>
+    </li>
+  );
+};
+
 interface SkillsTabProps {
   skills: readonly SkillRow[];
   added: ReadonlySet<string>;
@@ -118,24 +147,18 @@ const SkillsTab: React.FC<SkillsTabProps> = ({ skills, added, onToggle, addedCou
     ? undefined
     : alternativesOf(row, skills).find(other => other.match.status === 'matched'));
 
-  // Added skills stay in this list, so they can be undone where they were added.
   const gaps = skills
-    .filter(row => isAdded(row) || (row.match.status !== 'matched' && !coveredBy(row)))
+    .filter(row => !isAdded(row) && row.match.status !== 'matched' && !coveredBy(row))
     .sort((a, b) => rank(a) - rank(b));
+  // Kept apart, so they can be undone where they were added.
+  const mine = skills.filter(isAdded).sort((a, b) => rank(a) - rank(b));
   const found = skills.filter(row => !isAdded(row) && row.match.status === 'matched');
   const covered = skills.filter(row => !isAdded(row) && coveredBy(row));
 
   return (
     <div className="space-y-5">
       <section aria-label="Not found in your resume">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h3 className="text-[13px] font-semibold text-gray-900 dark:text-white">Not found in your resume</h3>
-          {addedCount > 0 && (
-            <button type="button" onClick={onRemoveAll} className="text-xs text-red-600 dark:text-red-400 hover:underline">
-              Remove added skills ({addedCount})
-            </button>
-          )}
-        </div>
+        <h3 className="text-[13px] font-semibold text-gray-900 dark:text-white">Not found in your resume</h3>
         {gaps.length === 0 ? (
           <p className="mt-1 text-[13px] text-gray-600 dark:text-gray-300">
             {skills.length === 0 ? 'No skills were read from this post.' : 'Nothing is missing from the skills we could check.'}
@@ -144,34 +167,35 @@ const SkillsTab: React.FC<SkillsTabProps> = ({ skills, added, onToggle, addedCou
           <>
             <p className="text-xs text-gray-500 dark:text-gray-400">“I have this” adds it to your Skills section.</p>
             <ul className="mt-2 space-y-2">
-              {gaps.map(row => {
-                const name = nameOf(row.requirement);
-                const mine = isAdded(row);
-                const dot = mine ? 'bg-green-600' : row.match.status === 'unknown' ? 'bg-gray-400' : 'bg-amber-400';
-                return (
-                  <li key={row.requirement.id} className={`${card} flex flex-wrap items-center gap-3 px-3.5 py-3`}>
-                    <span className={`w-2 h-2 flex-shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-                    <div className="flex-1 basis-36 min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white break-words">{name}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {mine ? 'Added to your Skills section.' : gapNote(row, alternativesOf(row, skills))}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggle(row.requirement, !mine)}
-                      aria-label={mine ? `Undo adding ${name}` : `I have ${name}`}
-                      className={`min-h-[44px] px-3.5 rounded-lg border text-[13px] font-semibold ${mine ? 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' : 'border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-gray-700'}`}
-                    >
-                      {mine ? 'Undo' : '+ I have this'}
-                    </button>
-                  </li>
-                );
-              })}
+              {gaps.map(row => (
+                <GapRow key={row.requirement.id} row={row} note={gapNote(row, alternativesOf(row, skills))} added={false} onToggle={onToggle} />
+              ))}
             </ul>
           </>
         )}
       </section>
+
+      {addedCount > 0 && (
+        <section aria-label="Added by you">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h3 className="text-[13px] font-semibold text-gray-900 dark:text-white">
+              Added by you <span className="font-normal text-gray-500 dark:text-gray-400">{addedCount}</span>
+            </h3>
+            <button type="button" onClick={onRemoveAll} className="text-xs text-red-600 dark:text-red-400 hover:underline">
+              Remove added skills ({addedCount})
+            </button>
+          </div>
+          {mine.length === 0 ? (
+            <p className="mt-1 text-[13px] text-gray-600 dark:text-gray-300">None of them are in this post.</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {mine.map(row => (
+                <GapRow key={row.requirement.id} row={row} note="Added to your Skills section." added onToggle={onToggle} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {PRIORITIES.map(({ priority, found: title }) => {
         const rows = found.filter(row => row.requirement.priority === priority);
