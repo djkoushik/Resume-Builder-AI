@@ -30,7 +30,9 @@ const heading = <div className="mt-4 h-1 w-9 rounded-sm bg-blue-600" />;
  * sample data: it never reads the visitor's resume.
  */
 const HeroPreview: React.FC = () => (
-  <div className="relative mx-auto h-[330px] w-full max-w-[320px] md:ml-auto md:mr-0" aria-hidden="true">
+  <div className="mx-auto h-[231px] w-[224px] max-md:[@media(max-height:600px)]:hidden md:ml-auto md:mr-0 md:h-[330px] md:w-[320px]" aria-hidden="true">
+  {/* Shrunk on phones, so the whole first screen fits. */}
+  <div className="relative h-[330px] w-[320px] origin-top-left scale-[0.7] md:scale-100">
     <div className="pointer-events-none absolute -right-20 -top-10 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.35),rgba(124,58,237,0.14)_45%,transparent_68%)] motion-safe:animate-hero-glow" />
 
     <div className="absolute left-0 top-2.5 h-[250px] w-[190px] -rotate-[4deg] rounded-[10px] border border-gray-200 bg-white p-[18px] shadow-xl dark:border-transparent dark:bg-gray-50 motion-safe:animate-hero-paper">
@@ -60,6 +62,7 @@ const HeroPreview: React.FC = () => (
     </div>
 
     <p className="absolute bottom-0 left-0 text-[11px] text-gray-500">Example resume and job post</p>
+  </div>
   </div>
 );
 
