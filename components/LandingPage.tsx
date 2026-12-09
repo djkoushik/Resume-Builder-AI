@@ -85,7 +85,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onSelectResume, onSelectCover
               Check it against a job
             </a>
           </p>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Free · no account</p>
         </div>
       </div>
 
