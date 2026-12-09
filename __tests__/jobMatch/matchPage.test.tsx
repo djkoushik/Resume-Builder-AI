@@ -47,7 +47,7 @@ describe('home page entry', () => {
       addEventListener: () => {}, removeEventListener: () => {},
     })) as unknown as typeof window.matchMedia;
     const { container } = render(<LandingPage onSelectResume={() => {}} onSelectCoverLetter={() => {}} />);
-    const example = screen.getByText('Example resume and job post').parentElement!;
+    const example = screen.getByText('Example resume and job post').closest('[aria-hidden="true"]')!;
     expect(example).toHaveAttribute('aria-hidden', 'true');
     expect(example).toHaveTextContent('13');
     expect(example).toHaveTextContent('of 15');
