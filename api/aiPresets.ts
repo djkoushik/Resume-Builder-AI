@@ -26,10 +26,16 @@ export interface AiPreset {
   readonly maxPromptChars: number;
 }
 
+/** A resume has to be defensible in an interview. */
+const NO_INVENTED_FACTS =
+  'Use only facts stated in the text. Never add numbers, percentages, tools, ' +
+  'team sizes, responsibilities or results that it does not state. If the text ' +
+  'is vague, improve the wording without adding detail.';
+
 /**
  * The three operations the product actually performs. The prompts are the ones
  * that used to be authored in the React components — moving them here is the
- * whole point, so they must not be edited in passing.
+ * whole point, so change them deliberately, never in passing.
  *
  * Frozen because validateAiRequest hands the preset out by reference and this
  * module is shared by every request on a warm serverless instance: an
@@ -40,7 +46,8 @@ export const AI_PRESETS: Record<AiOperation, AiPreset> = Object.freeze({
   summary: {
     systemMessage:
       'You are a professional resume writer. Improve the following summary to be more ' +
-      'impactful and concise for a job application. Return only the improved text.',
+      'impactful and concise for a job application. ' + NO_INVENTED_FACTS +
+      ' Return only the improved text.',
     temperature: 0.7,
     maxTokens: 400,
     maxPromptChars: 8_000,
@@ -48,8 +55,8 @@ export const AI_PRESETS: Record<AiOperation, AiPreset> = Object.freeze({
   experience: {
     systemMessage:
       'You are a professional resume writer. Rewrite the following work experience ' +
-      'summary using action verbs and focusing on achievements. Return only the improved ' +
-      'text, formatted with markdown for bullet points (e.g., * Point 1).',
+      'summary using action verbs, leading with any achievements it states. ' +
+      NO_INVENTED_FACTS + ' Return only the improved text, formatted with markdown for bullet points (e.g., * Point 1).',
     temperature: 0.7,
     maxTokens: 400,
     maxPromptChars: 8_000,
