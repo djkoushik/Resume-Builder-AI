@@ -26,6 +26,10 @@ describe('AI_PRESETS', () => {
     expect(Object.keys(AI_PRESETS).sort()).toEqual([...OPERATIONS].sort());
   });
 
+  it.each(['summary', 'experience'] as const)('%s is told not to invent facts', (operation) => {
+    expect(AI_PRESETS[operation].systemMessage).toContain('Use only facts stated in the text.');
+  });
+
   it.each(OPERATIONS)('%s has a usable system prompt', (operation) => {
     const preset = AI_PRESETS[operation];
     expect(preset.systemMessage.trim().length).toBeGreaterThan(0);
