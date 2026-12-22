@@ -53,7 +53,7 @@ const FinishStep: React.FC<FinishStepProps> = ({ resumeData, customization, onGo
         <button type="button" onClick={onOpenEditor} className={linkClass}>Edit everything on one page</button>
       </p>
       <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-        Want to change something? Click any step above.
+        Want to change something? Use Back to return to an earlier step.
       </p>
     </div>
   );
