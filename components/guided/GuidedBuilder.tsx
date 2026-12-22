@@ -8,6 +8,7 @@ import SummarySection from '../editor/SummarySection';
 import ExperienceSection from '../editor/ExperienceSection';
 import EducationSection from '../editor/EducationSection';
 import SkillsSection from '../editor/SkillsSection';
+import FinishStep from './FinishStep';
 
 export interface GuidedBuilderProps {
   resumeData: ResumeData;
@@ -26,7 +27,9 @@ export interface GuidedBuilderProps {
 
 const NAME_REQUIRED = 'Add your name to continue';
 
-const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, onResumeChange, initialStep, onBack }) => {
+const GuidedBuilder: React.FC<GuidedBuilderProps> = ({
+  resumeData, customization, onResumeChange, initialStep, onBack, onOpenEditor, onMatchJob, onBuildCoverLetter,
+}) => {
   const steps = useGuidedSteps(initialStep);
   const { index, step, total, isFirst, isLast, visited } = steps;
   const [notice, setNotice] = useState<string | null>(null);
@@ -70,8 +73,16 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, onResumeChang
       case 'skills':
         return <SkillsSection skills={resumeData.skills} onUpdate={skills => onResumeChange({ ...resumeData, skills })} />;
       default:
-        // The Finish step arrives in G4.
-        return <p className="text-sm text-gray-500 dark:text-gray-400">Your resume is ready to download.</p>;
+        return (
+          <FinishStep
+            resumeData={resumeData}
+            customization={customization}
+            onGoToAbout={() => steps.goTo(0)}
+            onOpenEditor={onOpenEditor}
+            onMatchJob={onMatchJob}
+            onBuildCoverLetter={onBuildCoverLetter}
+          />
+        );
     }
   };
 
