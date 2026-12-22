@@ -27,6 +27,13 @@ describe('the guided builder route', () => {
     expect(screen.getAllByText('Step 1 of 6').length).toBeGreaterThan(0);
   });
 
+  it('sets its own page title instead of the home page title', async () => {
+    render(<App />);
+    await screen.findByRole('heading', { level: 2, name: 'About you' });
+    expect(document.title).toBe('Build Your Resume Step by Step | BuildResumeNow');
+    expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://buildresumenow.in/resume-builder');
+  });
+
   it('Back leaves for the resume builder page', async () => {
     render(<App />);
     await screen.findByRole('heading', { level: 2, name: 'About you' });

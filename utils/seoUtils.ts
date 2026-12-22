@@ -67,6 +67,13 @@ const updateOrCreateMetaTag = (attrName: string, attrValue: string, content: str
  * SEO configurations for different pages
  */
 export const SEO_CONFIGS = {
+  // The guided builder is a tool screen, not a landing page: it points search
+  // engines at the builder page so the two are not treated as duplicates.
+  guidedBuilder: {
+    title: 'Build Your Resume Step by Step | BuildResumeNow',
+    description: 'Build your resume one short step at a time, then download it as a PDF.',
+    canonical: 'https://buildresumenow.in/resume-builder',
+  },
   matchJob: {
     title: 'Check Your Resume Against a Job Description | BuildResumeNow',
     description: 'Paste a job post and see which of its requirements your resume already shows. The matching runs in your browser, so your resume stays on your device.',

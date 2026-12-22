@@ -87,6 +87,14 @@ describe('GuidedBuilder shell', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('does not move on when Enter is pressed in a field', () => {
+    render(<Harness start={named()} />);
+    const field = screen.getByLabelText('Full Name');
+    fireEvent.keyDown(field, { key: 'Enter', code: 'Enter' });
+    fireEvent.keyPress(field, { key: 'Enter', code: 'Enter', charCode: 13 });
+    expect(heading()).toHaveTextContent('About you');
+  });
+
   it('treats a name of only spaces as no name', () => {
     const spaces: ResumeData = { ...blankResumeData(), basics: { ...blankResumeData().basics, name: '   ' } };
     render(<Harness start={spaces} />);

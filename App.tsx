@@ -116,6 +116,9 @@ const App: React.FC = () => {
       case 'matchJob':
         updateMetaTags(SEO_CONFIGS.matchJob);
         break;
+      case 'resumeGuidedTool':
+        updateMetaTags(SEO_CONFIGS.guidedBuilder);
+        break;
       case 'privacy':
         updateMetaTags(SEO_CONFIGS.privacy);
         break;
