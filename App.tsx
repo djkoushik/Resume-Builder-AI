@@ -15,8 +15,10 @@ import { useJobMatchSession } from './hooks/useJobMatchSession';
 
 // Lazy so the matching engine and skill lists load only on this page.
 const MatchJobPage = lazy(() => import('./components/jobMatch/MatchJobPage'));
+// Lazy so the guided builder stays out of the main bundle.
+const GuidedBuilder = lazy(() => import('./components/guided/GuidedBuilder'));
 
-type AppView = 'landing' | 'resumeBuilderPage' | 'resumeBuilderTool' | 'coverLetterBuilderPage' | 'coverLetterBuilderTool' | 'matchJob' | 'privacy' | 'terms' | 'contact';
+type AppView = 'landing' | 'resumeBuilderPage' | 'resumeBuilderTool' | 'resumeGuidedTool' | 'coverLetterBuilderPage' | 'coverLetterBuilderTool' | 'matchJob' | 'privacy' | 'terms' | 'contact';
 
 const App: React.FC = () => {
   const [resumeData, setResumeData] = useState<ResumeData>(initialResumeData);
@@ -46,6 +48,11 @@ const App: React.FC = () => {
       } else if (path === '/resume-builder/build') {
         // Default to simple if accessed directly without state, or preserve existing
         setCurrentView('resumeBuilderTool');
+      } else if (path === '/build-resume/guided') {
+        // Guided Simple Mode: same data rules as Simple
+        setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
+        setCustomization(prev => ({ ...prev, template: 'Professional' }));
+        setCurrentView('resumeGuidedTool');
       } else if (path === '/build-resume') {
         // Simple Mode
         setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
@@ -120,6 +127,10 @@ const App: React.FC = () => {
             setCurrentView('terms');
           } else if (url.pathname === '/contact') {
             setCurrentView('contact');
+          } else if (url.pathname === '/build-resume/guided') {
+            setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
+            setCustomization(prev => ({ ...prev, template: 'Professional' }));
+            setCurrentView('resumeGuidedTool');
           } else if (url.pathname === '/build-resume') {
             setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
             setCustomization(prev => ({ ...prev, template: 'Professional' }));
@@ -324,6 +335,44 @@ const App: React.FC = () => {
           }}
           onBack={handleBackToLanding}
         />
+        <Footer />
+      </div>
+    );
+  }
+
+  // Guided resume builder view
+  if (currentView === 'resumeGuidedTool') {
+    return (
+      <div className="flex flex-col min-h-screen">
+        <Suspense fallback={<div className="flex-grow flex items-center justify-center bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300" role="status">Loading…</div>}>
+          <GuidedBuilder
+            resumeData={resumeData}
+            customization={customization}
+            onResumeChange={handleResumeChange}
+            onResumeImport={handleResumeImport}
+            onBack={() => {
+              window.history.pushState({}, '', '/resume-builder');
+              setCurrentView('resumeBuilderPage');
+              window.scrollTo(0, 0);
+            }}
+            onOpenEditor={() => {
+              setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
+              window.history.pushState({}, '', '/build-resume');
+              setCurrentView('resumeBuilderTool');
+              window.scrollTo(0, 0);
+            }}
+            onMatchJob={() => {
+              window.history.pushState({}, '', '/match-to-a-job');
+              setCurrentView('matchJob');
+              window.scrollTo(0, 0);
+            }}
+            onBuildCoverLetter={() => {
+              window.history.pushState({}, '', '/cover-letter-builder/build');
+              setCurrentView('coverLetterBuilderTool');
+              window.scrollTo(0, 0);
+            }}
+          />
+        </Suspense>
         <Footer />
       </div>
     );
