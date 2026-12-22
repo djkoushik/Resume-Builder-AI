@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { WorkExperience } from '../../types';
 import Input from '../ui/Input';
 import RemoveButton from '../ui/RemoveButton';
+import AiRewriteNotice from './AiRewriteNotice';
+import { useAiUndo } from '../../hooks/useAiUndo';
 import Textarea from '../ui/Textarea';
 import { enhanceExperience } from '../../services/geminiService';
 
@@ -12,6 +14,11 @@ interface ExperienceSectionProps {
 
 const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience, onUpdate }) => {
   const [enhancingId, setEnhancingId] = useState<string | null>(null);
+  const undo = useAiUndo();
+  // The AI answers seconds later; apply it to the list as it is then, so that
+  // anything typed while waiting is not reverted.
+  const latest = useRef(experience);
+  latest.current = experience;
 
   const handleAddItem = () => {
     onUpdate([...experience, { id: Date.now().toString(), company: '', project: '', position: '', location: '', startDate: '', endDate: '', isCurrent: false, summary: '' }]);
@@ -34,7 +41,10 @@ const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience, onUpd
     try {
       // The instruction lives on the server, in api/aiPresets.ts.
       const enhancedSummary = await enhanceExperience(text);
-      handleChange(id, 'summary', enhancedSummary);
+      const before = latest.current.find(e => e.id === id)?.summary;
+      if (before === undefined) return;
+      undo.remember(`experience:${id}`, before, enhancedSummary);
+      onUpdate(latest.current.map(e => (e.id === id ? { ...e, summary: enhancedSummary } : e)));
     } catch (error) {
       console.error(error);
       // Surfaced verbatim so the rate-limit message reaches the user.
@@ -47,7 +57,10 @@ const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience, onUpd
 
   return (
     <div>
-      {experience.map(exp => (
+      {experience.map(exp => {
+        const undoKey = `experience:${exp.id}`;
+        const original = undo.originalFor(undoKey, exp.summary);
+        return (
         <div key={exp.id} className="p-4 mb-2 border rounded-md relative bg-gray-50 dark:bg-gray-700">
           <RemoveButton onClick={() => handleRemoveItem(exp.id)} />
           <Input label="Company" value={exp.company} onChange={e => handleChange(exp.id, 'company', e.target.value)} />
@@ -72,12 +85,19 @@ const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience, onUpd
           <Textarea
             label="Summary / Achievements"
             value={exp.summary}
-            onChange={e => handleChange(exp.id, 'summary', e.target.value)}
+            onChange={e => {
+              undo.edited(undoKey, exp.summary, e.target.value);
+              handleChange(exp.id, 'summary', e.target.value);
+            }}
             onEnhance={() => handleEnhance(exp.id, exp.summary)}
             isEnhancing={enhancingId === exp.id}
           />
+          {original !== null && (
+            <AiRewriteNotice onRestore={() => { undo.forget(undoKey); handleChange(exp.id, 'summary', original); }} />
+          )}
         </div>
-      ))}
+        );
+      })}
       <button onClick={handleAddItem} className="mt-2 w-full text-blue-600 dark:text-blue-400 font-medium py-2 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900">+ Add Experience</button>
     </div>
   );

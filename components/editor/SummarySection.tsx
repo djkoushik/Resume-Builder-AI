@@ -1,6 +1,8 @@
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Textarea from '../ui/Textarea';
+import AiRewriteNotice from './AiRewriteNotice';
+import { useAiUndo } from '../../hooks/useAiUndo';
 import { enhanceSummary } from '../../services/geminiService';
 
 interface SummarySectionProps {
@@ -10,6 +12,10 @@ interface SummarySectionProps {
 
 const SummarySection: React.FC<SummarySectionProps> = ({ summary, onUpdate }) => {
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const undo = useAiUndo();
+  const latest = useRef(summary);
+  latest.current = summary;
+  const original = undo.originalFor('summary', summary);
 
   const handleEnhance = async () => {
     if (typeof (window as any).checkUserLimit === 'function' && !(window as any).checkUserLimit()) {
@@ -20,6 +26,7 @@ const SummarySection: React.FC<SummarySectionProps> = ({ summary, onUpdate }) =>
     try {
       // The instruction lives on the server, in api/aiPresets.ts.
       const enhancedSummary = await enhanceSummary(summary);
+      undo.remember('summary', latest.current, enhancedSummary);
       onUpdate(enhancedSummary);
     } catch (error) {
       console.error(error);
@@ -31,15 +38,23 @@ const SummarySection: React.FC<SummarySectionProps> = ({ summary, onUpdate }) =>
   };
 
   return (
+    <>
     <Textarea
       label="Summary"
       id="summary"
       value={summary}
-      onChange={(e) => onUpdate(e.target.value)}
+      onChange={(e) => {
+        undo.edited('summary', summary, e.target.value);
+        onUpdate(e.target.value);
+      }}
       onEnhance={handleEnhance}
       isEnhancing={isEnhancing}
       rows={6}
     />
+    {original !== null && (
+      <AiRewriteNotice onRestore={() => { undo.forget('summary'); onUpdate(original); }} />
+    )}
+    </>
   );
 };
 
