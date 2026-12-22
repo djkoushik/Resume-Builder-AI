@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useCallback, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useCallback, useEffect, useRef } from 'react';
 import { ResumeData, CustomizationSettings, CoverLetterData, initialResumeData, initialCustomizationSettings, initialCoverLetterData, syncResumeToLetter } from './types';
 import { updateMetaTags, SEO_CONFIGS } from './utils/seoUtils';
 import ResumeBuilder from './components/ResumeBuilder';
@@ -12,6 +12,8 @@ import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsAndConditions from './components/legal/TermsAndConditions';
 import ContactPage from './components/legal/ContactPage';
 import { useJobMatchSession } from './hooks/useJobMatchSession';
+import type { GuidedStepKey } from './hooks/useGuidedSteps';
+import { blankResumeData, isSampleResume } from './utils/guided/blankResume';
 
 // Lazy so the matching engine and skill lists load only on this page.
 const MatchJobPage = lazy(() => import('./components/jobMatch/MatchJobPage'));
@@ -34,6 +36,26 @@ const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<AppView>('landing');
   const jobMatch = useJobMatchSession(resumeData);
   const { forgetAddedSkills } = jobMatch;
+  const [guidedStart, setGuidedStart] = useState<GuidedStepKey>('about');
+
+  // The route handlers below live in an effect that runs once, so they read the
+  // latest resume and the latest import function through refs, never through a
+  // stale closure. (A stale "sample" here would wipe a visitor's own data when
+  // they use the browser's Forward button.)
+  const resumeRef = useRef(resumeData);
+  resumeRef.current = resumeData;
+  const importRef = useRef<(data: ResumeData) => void>(() => {});
+
+  // Entering the guided flow: the untouched sample is replaced by a blank resume;
+  // anything the visitor has uploaded or written is kept.
+  const enterGuided = () => {
+    if (isSampleResume(resumeRef.current)) {
+      importRef.current(blankResumeData());
+    } else {
+      setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
+    }
+    setCustomization(prev => ({ ...prev, template: 'Professional' }));
+  };
 
   // Handle browser navigation and initial route
   useEffect(() => {
@@ -49,9 +71,8 @@ const App: React.FC = () => {
         // Default to simple if accessed directly without state, or preserve existing
         setCurrentView('resumeBuilderTool');
       } else if (path === '/build-resume/guided') {
-        // Guided Simple Mode: same data rules as Simple
-        setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
-        setCustomization(prev => ({ ...prev, template: 'Professional' }));
+        // Guided Simple Mode
+        enterGuided();
         setCurrentView('resumeGuidedTool');
       } else if (path === '/build-resume') {
         // Simple Mode
@@ -128,8 +149,7 @@ const App: React.FC = () => {
           } else if (url.pathname === '/contact') {
             setCurrentView('contact');
           } else if (url.pathname === '/build-resume/guided') {
-            setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
-            setCustomization(prev => ({ ...prev, template: 'Professional' }));
+            enterGuided();
             setCurrentView('resumeGuidedTool');
           } else if (url.pathname === '/build-resume') {
             setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
@@ -199,12 +219,24 @@ const App: React.FC = () => {
   // Order matters: the data is set BEFORE navigating. The route handlers use
   // functional updates (prev => ...), so they compose correctly on top of this
   // in the same batch; doing it the other way round would clobber resumeMode.
+  // The resume is already filled in, so the guided flow opens on its last step.
   const handleImportResume = useCallback((importedData: ResumeData) => {
     handleResumeImport({ ...importedData, resumeMode: 'simple' });
     setCustomization(prev => ({ ...prev, template: 'Professional' }));
-    window.history.pushState({}, '', '/build-resume');
-    setCurrentView('resumeBuilderTool');
+    setGuidedStart('finish');
+    window.history.pushState({}, '', '/build-resume/guided');
+    setCurrentView('resumeGuidedTool');
   }, [handleResumeImport]);
+  importRef.current = handleResumeImport;
+
+  // The Simple Resume card: the guided flow, starting at the first step.
+  const startGuided = () => {
+    setGuidedStart('about');
+    enterGuided();
+    window.history.pushState({}, '', '/build-resume/guided');
+    setCurrentView('resumeGuidedTool');
+    window.scrollTo(0, 0);
+  };
 
   // An upload on the match page: the same as above, but the visitor stays put.
   const handleMatchPageImport = useCallback((importedData: ResumeData) => {
@@ -307,12 +339,7 @@ const App: React.FC = () => {
         <ResumeBuilderPage
           currentResume={resumeData}
           onImportResume={handleImportResume}
-          onBuildSimple={() => {
-            setResumeData(prev => ({ ...prev, resumeMode: 'simple' }));
-            setCustomization(prev => ({ ...prev, template: 'Professional' }));
-            window.history.pushState({}, '', '/build-resume');
-            setCurrentView('resumeBuilderTool');
-          }}
+          onBuildSimple={startGuided}
           onBuildCustom={() => {
             setResumeData(prev => ({ ...prev, resumeMode: 'custom' }));
             window.history.pushState({}, '', '/build-custom-resume');
@@ -350,6 +377,7 @@ const App: React.FC = () => {
             customization={customization}
             onResumeChange={handleResumeChange}
             onResumeImport={handleResumeImport}
+            initialStep={guidedStart}
             onBack={() => {
               window.history.pushState({}, '', '/resume-builder');
               setCurrentView('resumeBuilderPage');

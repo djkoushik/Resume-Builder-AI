@@ -147,10 +147,10 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-5">
           <GuidedStepFrame counter={counter} title={step.title} hint={step.hint} headingRef={headingRef}>
-            {stepBody()}
-            {notice && (
-              <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{notice}</p>
+            {notice && resumeData.basics.name.trim() === '' && (
+              <p role="alert" className="mb-4 text-sm font-medium text-red-600 dark:text-red-400">{notice}</p>
             )}
+            {stepBody()}
           </GuidedStepFrame>
         </div>
       </main>

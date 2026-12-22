@@ -79,6 +79,14 @@ describe('GuidedBuilder shell', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Add your name to continue');
   });
 
+  it('takes the message away once a name is typed', () => {
+    render(<Harness start={blankResumeData()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Priya' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('treats a name of only spaces as no name', () => {
     const spaces: ResumeData = { ...blankResumeData(), basics: { ...blankResumeData().basics, name: '   ' } };
     render(<Harness start={spaces} />);
