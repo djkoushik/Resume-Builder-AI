@@ -95,7 +95,7 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
+          className="flex items-center text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -163,7 +163,7 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({
           <button
             type="button"
             onClick={steps.back}
-            className={`px-4 py-2 min-h-[44px] rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-200 dark:hover:bg-gray-800 ${isFirst ? 'invisible' : ''}`}
+            className={`px-4 py-2 min-h-[44px] rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-200 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isFirst ? 'invisible' : ''}`}
             aria-hidden={isFirst}
             tabIndex={isFirst ? -1 : 0}
           >
