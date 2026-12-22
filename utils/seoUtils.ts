@@ -69,7 +69,7 @@ const updateOrCreateMetaTag = (attrName: string, attrValue: string, content: str
 export const SEO_CONFIGS = {
   matchJob: {
     title: 'Check Your Resume Against a Job Description | BuildResumeNow',
-    description: 'Paste a job post and see which of its requirements your resume already shows. Free, no account, and the matching runs in your browser.',
+    description: 'Paste a job post and see which of its requirements your resume already shows. The matching runs in your browser, so your resume stays on your device.',
     canonical: 'https://buildresumenow.in/match-to-a-job',
   },
   home: {

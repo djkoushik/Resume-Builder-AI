@@ -243,7 +243,7 @@ const ResumeBuilderPage: React.FC<ResumeBuilderPageProps> = ({
               'Professional resume templates',
               'Customizable designs and colors',
               'Real-time preview of your resume',
-              'ATS compatibility checker',
+              'Check your resume against a job post',
               'PDF download in seconds',
               '100% free, no credit card required',
             ].map(benefit => (
