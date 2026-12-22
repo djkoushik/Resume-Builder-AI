@@ -3,6 +3,11 @@ import { Check } from 'lucide-react';
 import { ResumeData, CustomizationSettings } from '../../types';
 import { GuidedStepKey, GUIDED_STEPS, useGuidedSteps } from '../../hooks/useGuidedSteps';
 import GuidedStepFrame from './GuidedStepFrame';
+import BasicsSection from '../editor/BasicsSection';
+import SummarySection from '../editor/SummarySection';
+import ExperienceSection from '../editor/ExperienceSection';
+import EducationSection from '../editor/EducationSection';
+import SkillsSection from '../editor/SkillsSection';
 
 export interface GuidedBuilderProps {
   resumeData: ResumeData;
@@ -21,7 +26,7 @@ export interface GuidedBuilderProps {
 
 const NAME_REQUIRED = 'Add your name to continue';
 
-const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, initialStep, onBack }) => {
+const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, onResumeChange, initialStep, onBack }) => {
   const steps = useGuidedSteps(initialStep);
   const { index, step, total, isFirst, isLast, visited } = steps;
   const [notice, setNotice] = useState<string | null>(null);
@@ -48,6 +53,26 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, initialStep, 
       return;
     }
     steps.next();
+  };
+
+  // Every section writes straight onto the latest resume from props. No copy is
+  // kept here: a stale copy is how edits made during an AI wait used to be lost.
+  const stepBody = (): React.ReactNode => {
+    switch (step.key) {
+      case 'about':
+        return <BasicsSection basics={resumeData.basics} onUpdate={basics => onResumeChange({ ...resumeData, basics })} />;
+      case 'summary':
+        return <SummarySection summary={resumeData.summary} onUpdate={summary => onResumeChange({ ...resumeData, summary })} />;
+      case 'experience':
+        return <ExperienceSection experience={resumeData.experience} onUpdate={experience => onResumeChange({ ...resumeData, experience })} />;
+      case 'education':
+        return <EducationSection education={resumeData.education} onUpdate={education => onResumeChange({ ...resumeData, education })} />;
+      case 'skills':
+        return <SkillsSection skills={resumeData.skills} onUpdate={skills => onResumeChange({ ...resumeData, skills })} />;
+      default:
+        // The Finish step arrives in G4.
+        return <p className="text-sm text-gray-500 dark:text-gray-400">Your resume is ready to download.</p>;
+    }
   };
 
   const counter = `Step ${index + 1} of ${total}`;
@@ -111,7 +136,7 @@ const GuidedBuilder: React.FC<GuidedBuilderProps> = ({ resumeData, initialStep, 
 
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-5">
           <GuidedStepFrame counter={counter} title={step.title} hint={step.hint} headingRef={headingRef}>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Step content goes here.</p>
+            {stepBody()}
             {notice && (
               <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{notice}</p>
             )}
