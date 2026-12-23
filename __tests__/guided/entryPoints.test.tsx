@@ -89,10 +89,10 @@ describe('an uploaded resume', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /Upload and Continue/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Fake upload' }));
-    expect(await screen.findByRole('heading', { level: 2, name: 'Finish' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Your resume is ready' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/build-resume/guided');
     // Every step is still one click away, and the data is the uploaded one.
-    fireEvent.click(screen.getByRole('button', { name: 'You' }));
+    fireEvent.click(screen.getByRole('button', { name: 'About you' }));
     expect(nameField().value).toBe('Uploaded Person');
   });
 });
@@ -109,7 +109,7 @@ describe('the Finish step buttons, through the app', () => {
     await openFinish();
     fireEvent.click(screen.getByRole('button', { name: 'Edit everything on one page' }));
     expect(window.location.pathname).toBe('/build-resume');
-    expect(screen.queryByRole('heading', { level: 2, name: 'Finish' })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Your resume is ready' })).toBeNull();
   });
 
   it('"Check against a job post" opens the match page', async () => {
