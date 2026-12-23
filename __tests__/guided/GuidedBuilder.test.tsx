@@ -27,7 +27,7 @@ const Harness: React.FC<{ start: ResumeData; initialStep?: 'finish'; onBack?: ()
 const bar = () => screen.getByRole('progressbar');
 const heading = () => screen.getByRole('heading', { level: 2 });
 
-beforeEach(() => { window.scrollTo = jest.fn(); });
+beforeEach(() => { window.scrollTo = jest.fn(); Element.prototype.scrollTo = jest.fn(); });
 afterEach(cleanup);
 
 describe('GuidedBuilder shell', () => {
@@ -46,7 +46,7 @@ describe('GuidedBuilder shell', () => {
 
   it('hides Next on the last step', () => {
     render(<Harness start={named()} initialStep="finish" />);
-    expect(screen.getByText('Next').closest('button')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
   });
 
   it('moves forward and back and updates the progress bar', () => {
@@ -69,7 +69,7 @@ describe('GuidedBuilder shell', () => {
     render(<Harness start={named()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(document.activeElement).toBe(heading());
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(Element.prototype.scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it('will not leave step 1 without a name, and says why', () => {

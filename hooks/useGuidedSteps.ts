@@ -13,12 +13,12 @@ export interface GuidedStepInfo {
 }
 
 export const GUIDED_STEPS: readonly GuidedStepInfo[] = [
-  { key: 'about', label: 'You', title: 'About you', hint: 'Just the basics. You can change anything later.', skippable: false },
+  { key: 'about', label: 'About you', title: 'About you', hint: 'Just the basics. You can change anything later.', skippable: false },
   { key: 'summary', label: 'Summary', title: 'Summary', hint: 'Two or three lines on who you are at work.', skippable: true },
   { key: 'experience', label: 'Experience', title: 'Work experience', hint: 'Most recent job first.', skippable: true },
   { key: 'education', label: 'Education', title: 'Education', hint: 'Degree, school and year.', skippable: true },
   { key: 'skills', label: 'Skills', title: 'Skills', hint: 'Add the tools and skills you use.', skippable: true },
-  { key: 'finish', label: 'Finish', title: 'Finish', hint: 'Download your resume.', skippable: false },
+  { key: 'finish', label: 'Finish', title: 'Your resume is ready', hint: 'Download it, or take the next step.', skippable: false },
 ];
 
 export interface GuidedSteps {

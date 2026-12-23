@@ -6,6 +6,8 @@ import RemoveButton from '../ui/RemoveButton';
 interface SkillsSectionProps {
   skills: Skill[];
   onUpdate: (skills: Skill[]) => void;
+  /** Category and skills side by side, for the guided builder. */
+  compact?: boolean;
 }
 
 // A custom input component to handle the comma-separated keywords.
@@ -46,7 +48,7 @@ const KeywordsInput: React.FC<{
 };
 
 
-const SkillsSection: React.FC<SkillsSectionProps> = ({ skills, onUpdate }) => {
+const SkillsSection: React.FC<SkillsSectionProps> = ({ skills, onUpdate, compact = false }) => {
   const handleAddItem = () => {
     onUpdate([...skills, { id: Date.now().toString(), name: '', keywords: [] }]);
   };
@@ -64,11 +66,13 @@ const SkillsSection: React.FC<SkillsSectionProps> = ({ skills, onUpdate }) => {
       {skills.map(skill => (
         <div key={skill.id} className="p-4 mb-2 border rounded-md relative bg-gray-50 dark:bg-gray-700">
           <RemoveButton onClick={() => handleRemoveItem(skill.id)} />
-          <Input label="Category Name" placeholder="e.g. Web Technologies" value={skill.name} onChange={e => handleChange(skill.id, 'name', e.target.value)} />
-          <KeywordsInput 
-            initialKeywords={skill.keywords} 
-            onUpdate={newKeywords => handleChange(skill.id, 'keywords', newKeywords)} 
-          />
+          <div className={compact ? 'grid grid-cols-1 sm:grid-cols-[1fr_2fr] sm:gap-x-4 pr-6' : ''}>
+            <Input label="Category Name" placeholder="e.g. Web Technologies" value={skill.name} onChange={e => handleChange(skill.id, 'name', e.target.value)} />
+            <KeywordsInput 
+              initialKeywords={skill.keywords} 
+              onUpdate={newKeywords => handleChange(skill.id, 'keywords', newKeywords)} 
+            />
+          </div>
         </div>
       ))}
       <button onClick={handleAddItem} className="mt-2 w-full text-blue-600 dark:text-blue-400 font-medium py-2 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900">+ Add Skill</button>

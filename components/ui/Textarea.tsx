@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string;
@@ -14,6 +14,8 @@ const Spinner = (
 );
 
 const Textarea: React.FC<TextareaProps> = ({ label, id, onEnhance, isEnhancing, ...props }) => {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
   const enhanceButton = onEnhance && (
     <button
       type="button"
@@ -28,14 +30,14 @@ const Textarea: React.FC<TextareaProps> = ({ label, id, onEnhance, isEnhancing, 
   return (
     <div className="mb-4">
       <div className="flex justify-between items-center gap-2 mb-1">
-        <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label htmlFor={fieldId} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           {label}
         </label>
         {/* Inline on wider screens; a full-width action below the field on phones. */}
         {onEnhance && <div className="hidden sm:block">{enhanceButton}</div>}
       </div>
       <textarea
-        id={id}
+        id={fieldId}
         rows={4}
         className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
         {...props}
